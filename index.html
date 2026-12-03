@@ -1,0 +1,1841 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+	<meta name="theme-color" content="#09222a">
+	<title>Tongits Watch</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--gold: #f5d36d;
+			--felt: #11813c;
+			--deep-felt: #07542c;
+			--table-x: 0px;
+		}
+		* { box-sizing: border-box; }
+		html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+		body {
+			color: #f5f5ed;
+			background: radial-gradient(ellipse at 50% 42%, #16434a 0%, #0c2d35 47%, #071b24 100%);
+			font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+			user-select: none;
+		}
+		button { font: inherit; }
+		.app { height: 100dvh; min-height: 320px; display: flex; flex-direction: column; overflow: hidden; }
+		.scene-viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+		.stage {
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			width: 1280px;
+			height: 720px;
+			overflow: hidden;
+			transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+			transform-origin: center;
+			background: radial-gradient(ellipse at 50% 48%, #10404918 0%, #0619212b 75%);
+		}
+
+		.table {
+			position: absolute;
+			left: 105px;
+			top: 73px;
+			width: 1070px;
+			height: 604px;
+			border: 12px solid #704020;
+			border-radius: 49% / 40%;
+			background: linear-gradient(135deg, #713f20 0%, #c0854c 10%, #764321 17%, #a66b3a 47%, #63371d 83%, #bb824a 100%);
+			box-shadow: 0 18px 34px #0008, inset 0 0 0 4px #422615, inset 0 0 0 8px #d09a5c, inset 0 0 0 12px #58321b;
+		}
+		.table::before {
+			content: "";
+			position: absolute;
+			inset: 17px;
+			border: 2px solid #49a35c;
+			border-radius: 49% / 40%;
+			background: radial-gradient(ellipse at 50% 37%, #1a9948 0%, #12803d 57%, #08602e 100%);
+			box-shadow: inset 0 0 0 8px #ffffff09, inset 0 -22px 36px #003b2055;
+		}
+		.table::after {
+			content: "";
+			position: absolute;
+			inset: 38px 43px;
+			border: 1px solid #ffffff15;
+			border-radius: 49% / 40%;
+			pointer-events: none;
+		}
+		.drop-zone {
+			position: absolute;
+			z-index: 2;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			overflow: hidden;
+			border: 2px solid #e5f5df7a;
+			border-radius: 13px;
+			background: #d8f1d412;
+			box-shadow: inset 0 0 16px #f0fff008;
+		}
+		.drop-zone::before {
+			content: "DROP AREA";
+			position: absolute;
+			z-index: 0;
+			color: #e9f8e51b;
+			font-size: 24px;
+			font-weight: 800;
+			letter-spacing: 2px;
+			pointer-events: none;
+		}
+		.drop-left { left: 110px; top: 120px; width: 345px; height: 174px; }
+		.drop-right { right: 110px; top: 120px; width: 345px; height: 174px; }
+		.drop-bottom { left: 108px; top: 347px; width: 854px; height: 111px; }
+		.meld-list { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 15px; width: 100%; padding: 7px 10px; }
+		.meld-group { display: flex; align-items: center; padding-right: 5px; }
+		.meld-group .card { margin-right: -7px; }
+
+		.card {
+			position: relative;
+			display: inline-flex;
+			flex: 0 0 auto;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			width: 38px;
+			height: 62px;
+			overflow: hidden;
+			color: #171b1a;
+			border: 1px solid #e4e0d7;
+			border-radius: 6px;
+			background: linear-gradient(145deg, #fff, #f0eee7);
+			box-shadow: 0 3px 7px #00170f75;
+			line-height: 1;
+		}
+		.card.red { color: #d32e3d; }
+		.card-rank { position: absolute; top: 4px; left: 5px; font-size: 19px; font-weight: 800; }
+		.card-suit { margin-top: 9px; font-size: 25px; font-weight: 700; }
+		.card.large { width: 86px; height: 134px; border-radius: 9px; box-shadow: 0 7px 14px #00170f95; }
+		.card.large .card-rank { top: 9px; left: 10px; font-size: 32px; }
+		.card.large .card-suit { margin-top: 15px; font-size: 43px; }
+		.card.back {
+			color: #f1f5ec;
+			border: 3px solid #edf0e5;
+			background-color: #10253d;
+			background-image: repeating-linear-gradient(45deg, transparent 0 7px, #8ba6c12d 7px 9px), repeating-linear-gradient(-45deg, #183657, #183657 6px, #0e2744 6px, #0e2744 12px);
+			box-shadow: 0 4px 8px #00170f8c;
+		}
+
+		.top-tools { position: absolute; z-index: 20; top: 22px; left: 28px; display: flex; gap: 13px; }
+		.round-icon {
+			display: grid;
+			place-items: center;
+			width: 45px;
+			height: 45px;
+			padding: 0;
+			color: #f2d7aa;
+			border: 2px solid #d19a68;
+			border-radius: 50%;
+			background: radial-gradient(circle at 35% 28%, #55402e, #251d19 78%);
+			box-shadow: 0 3px 8px #0008, inset 0 0 0 2px #161412;
+			font-size: 24px;
+			font-weight: 700;
+		}
+		.round-icon:disabled { opacity: .9; }
+		.round-panel {
+			position: absolute;
+			z-index: 15;
+			top: 0;
+			left: 50%;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			width: 276px;
+			height: 69px;
+			padding: 8px 16px;
+			color: #f5ead0;
+			border: 2px solid #bc9861;
+			border-top: 0;
+			border-radius: 0 0 12px 12px;
+			background: linear-gradient(135deg, #123647, #092c39);
+			box-shadow: 0 7px 13px #0008, inset 0 0 0 2px #ffffff0b;
+			transform: translateX(-50%);
+		}
+		.top-avatar { display: grid; place-items: center; width: 44px; height: 44px; color: #d8e9e2; border-radius: 8px; background: #061f2c; font-size: 28px; }
+		.round-info { flex: 1; text-align: center; }
+		.round-info strong { display: block; color: #ffe16d; font-size: 20px; }
+		.round-info span { display: block; margin-top: 3px; color: #d9e4dc; font-size: 13px; }
+		.room-panel {
+			position: absolute;
+			z-index: 15;
+			top: 13px;
+			right: 18px;
+			min-width: 168px;
+			padding: 9px 13px;
+			color: #dbe8e1;
+			border: 1px solid #71969b66;
+			border-radius: 8px;
+			background: linear-gradient(135deg, #0d3945ed, #092b36ed);
+			box-shadow: 0 5px 11px #0006;
+			font-size: 13px;
+			line-height: 1.35;
+		}
+		.room-panel strong { color: #f4d477; font-size: 14px; }
+
+		.plate {
+			position: absolute;
+			z-index: 12;
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			width: 204px;
+			min-height: 62px;
+			padding: 7px 9px;
+			color: white;
+			border: 1px solid #60949c;
+			border-radius: 8px;
+			background: linear-gradient(135deg, #164b5e, #0b3446);
+			box-shadow: 0 6px 12px #00181f99;
+			transition: border-color .2s ease, box-shadow .2s ease, filter .2s ease;
+		}
+		.plate.active { border: 2px solid #ffe279; box-shadow: 0 0 0 3px #ffe27932, 0 0 22px #ffe279b0; filter: brightness(1.15); }
+		.plate { border-left: 4px solid var(--seat-color, #72b9d0); }
+		.plate.active { box-shadow: inset 4px 0 var(--seat-color, #72b9d0), 0 0 0 3px #ffe27932, 0 0 22px #ffe279b0; }
+		.plate-left { left: 5px; top: 204px; }
+		.plate-right { right: 5px; top: 204px; }
+		.plate-bottom { left: 50%; top: 583px; width: 242px; min-height: 61px; transform: translateX(-50%); background: #10475bdd; }
+		.avatar { display: grid; place-items: center; flex: 0 0 45px; width: 45px; height: 45px; overflow: hidden; border: 2px solid #89c2c2; border-radius: 7px; background: linear-gradient(145deg, #efc17b, #a66343); font-size: 29px; }
+		.plate-copy { min-width: 0; flex: 1; }
+		.plate-name { overflow: hidden; color: #e8f3ed; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+		.plate-count { margin-top: 4px; color: #c5ddd7; font-size: 12px; }
+		.plate-count strong { color: #f5d26b; font-size: 14px; }
+		.score-badge { position: absolute; right: -11px; bottom: -10px; padding: 5px 7px 4px; color: #f4fffd; border: 1px solid #79c6c3; border-radius: 8px; background: #167d8b; box-shadow: 0 3px 7px #001a2088; font-size: 12px; font-weight: 700; text-align: center; }
+		.score-badge strong { display: block; font-size: 21px; line-height: 1; }
+
+		.stock-discard {
+			position: absolute;
+			z-index: 5;
+			left: 50%;
+			top: 152px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 32px;
+			width: 238px;
+			height: 171px;
+			border: 2px solid #ffffff2b;
+			border-radius: 13px;
+			background: #05452682;
+			box-shadow: inset 0 0 16px #001d0e3b;
+			transform: translateX(-50%);
+		}
+		.pile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+		.stock-card { width: 68px; height: 101px; border-radius: 8px; }
+		.pile-count { min-width: 61px; padding: 4px 13px; color: #eff8ed; border-radius: 13px; background: #d8f1d31e; font-size: 17px; font-weight: 800; text-align: center; }
+		.discard-slot { display: grid; place-items: center; width: 81px; height: 105px; border: 3px solid #119c29; border-radius: 11px; background: #0a5c2d; box-shadow: 0 0 12px #51f4544a; }
+		.discard-slot .card { width: 68px; height: 92px; border: 0; }
+		.discard-slot .card-rank { top: 7px; left: 9px; font-size: 27px; }
+		.discard-slot .card-suit { margin-top: 12px; font-size: 42px; }
+		.magnifier { width: 61px; padding: 4px; color: #e5f0e8; border: 0; border-radius: 7px; background: #d8f1d31e; font-size: 17px; }
+
+		.bottom-hand {
+			position: absolute;
+			z-index: 8;
+			left: 50%;
+			top: 469px;
+			display: flex;
+			align-items: flex-end;
+			justify-content: center;
+			width: 790px;
+			height: 137px;
+			padding: 0 12px 3px 36px;
+			transform: translateX(-50%);
+		}
+		.bottom-hand .card { flex: 0 0 86px; margin-left: -34px; transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)); transform-origin: center 105%; transition: transform .3s ease; }
+		.bottom-hand .card:first-child { margin-left: 0; }
+		.bottom-hand .card.newest { box-shadow: 0 0 0 3px #f6d366, 0 9px 18px #00170fba; }
+		.bottom-hand .card:hover { z-index: 11; }
+
+		.action {
+			position: absolute;
+			z-index: 15;
+			display: grid;
+			place-items: center;
+			min-width: 139px;
+			height: 47px;
+			border: 2px solid #ffffff22;
+			border-radius: 7px;
+			box-shadow: 0 5px 10px #00140e77, inset 0 1px #ffffff30;
+			font-size: 23px;
+			font-weight: 700;
+			text-shadow: 0 1px 2px #0006;
+		}
+		.action-drop { left: 20px; top: 395px; color: #39220b; border-color: #d1a258; background: linear-gradient(#ce9949, #a66c2c); }
+		.action-draw { left: 20px; top: 453px; color: #f4f7e9; border-color: #67bd79; background: linear-gradient(#23984a, #096330); }
+		.action-dump { right: 20px; top: 395px; color: #fff3e9; border-color: #ca4a56; background: linear-gradient(#a51e36, #7f1429); }
+		.action-call { right: 20px; top: 453px; color: #34250c; border-color: #f2d57b; background: linear-gradient(#ffe48b, #c99837); font-size: 18px; }
+		.action[hidden], .showdown-actions[hidden] { display: none !important; }
+		.action-auto { right: 20px; top: 493px; color: #e7edf0; border-color: #819399; background: linear-gradient(#697b82, #48575e); font-size: 20px; }
+		.action-sort { right: 20px; top: 551px; color: #e7edf0; border-color: #819399; background: linear-gradient(#697b82, #48575e); font-size: 20px; }
+		.action:disabled, .stock-pile:disabled, .discard-slot:disabled { opacity: .44; filter: grayscale(.45); }
+		.stock-pile { padding: 0; color: inherit; border: 0; background: transparent; cursor: pointer; }
+		.discard-slot { padding: 0; cursor: pointer; }
+		.card { cursor: default; }
+		.bottom-hand .card { cursor: pointer; }
+		.bottom-hand .card.selected { z-index: 11; transform: translateY(-28px) rotate(var(--tilt, 0deg)); box-shadow: 0 0 0 3px #f6d366, 0 12px 20px #00170fba; }
+		.meld-group { cursor: pointer; transition: transform .18s ease, filter .18s ease; }
+		.meld-group:hover { transform: translateY(-3px); filter: brightness(1.08); }
+		.mini-fan { position: relative; flex: 0 0 37px; width: 37px; height: 43px; }
+		.mini-fan i { position: absolute; bottom: 2px; width: 19px; height: 30px; border: 1px solid #edf0e5; border-radius: 4px; background: repeating-linear-gradient(45deg,#173657,#173657 4px,#254a6a 4px,#254a6a 6px); box-shadow: 0 2px 3px #00151c; transform: rotate(var(--fan-angle)); }
+		.mini-fan i:nth-child(1) { left: 2px; --fan-angle: -16deg; }
+		.mini-fan i:nth-child(2) { left: 9px; --fan-angle: -4deg; }
+		.mini-fan i:nth-child(3) { left: 16px; --fan-angle: 9deg; }
+		.plate-count { min-height: 13px; }
+		.plate-state { display: inline-block; margin-top: 3px; padding: 1px 5px; color: #e6f4e8; border-radius: 5px; background: #9bd29b24; font-size: 9px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+		.plate-state.burned { color: #ffe9e4; background: #aa354144; }
+		.plate-state.caught { color: #ffe6a8; background: #a5792e55; }
+		.plate-reason { overflow: hidden; margin-top: 2px; color: #b9d5cc; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+		.plate-personality { display: flex; align-items: center; gap: 4px; margin-top: 1px; color: var(--seat-color, #b9d5cc); font-size: 9px; font-weight: 800; }
+		.personality-tip { position: relative; display: inline-block; }
+		.personality-tip summary { display: grid; place-items: center; width: 13px; height: 13px; color: #e7efe8; border: 1px solid #b8cec3a8; border-radius: 50%; cursor: pointer; font-size: 9px; list-style: none; }
+		.personality-tip summary::-webkit-details-marker { display: none; }
+		.personality-tip p { position: absolute; z-index: 44; left: 0; top: 17px; width: 190px; margin: 0; padding: 8px 10px; color: #e5eee5; border: 1px solid #8eaaa0; border-radius: 6px; background: #0b252dec; box-shadow: 0 6px 16px #001217aa; font-size: 10px; font-weight: 500; line-height: 1.4; }
+		.bot-live-stats { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; color: #d0dfd5; font-size: 8px; line-height: 1.2; }
+		.why-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+		.why-link { padding: 0; color: #f0d47b; border: 0; background: transparent; cursor: pointer; font-size: 9px; text-decoration: underline; }
+		.why-detail { max-width: 184px; margin: 2px 0 0; color: #d6e4da; font-size: 9px; line-height: 1.3; white-space: normal; }
+		.odds-badge { position: absolute; top: -8px; right: -8px; padding: 2px 5px; color: #123321; border: 1px solid #b9ed9b; border-radius: 9px; background: #c7f0a8; box-shadow: 0 2px 5px #00130f88; font-size: 10px; font-weight: 900; }
+		.crown-row { display: flex; justify-content: center; gap: 8px; min-height: 15px; font-size: 12px; }
+		.crown-row span { opacity: .75; }
+		.round-info .crown-row { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 16px; margin-top: 3px; overflow: hidden; }
+		.round-info .crown-row span { display: inline-flex; flex: 0 0 auto; align-items: center; margin: 0; line-height: 1; white-space: nowrap; }
+		.showdown-actions { position: absolute; z-index: 18; right: 20px; top: 446px; display: flex; gap: 7px; }
+		.showdown-actions button { height: 42px; padding: 0 12px; color: #fff; border: 1px solid #ffffff55; border-radius: 6px; background: linear-gradient(#bf3544,#82182d); font-size: 14px; font-weight: 800; box-shadow: 0 3px 7px #00170f8c; }
+		.showdown-actions button:last-child { color: #273239; background: linear-gradient(#b9c3c6,#78888e); }
+		.toast-layer { position: absolute; z-index: 26; left: 50%; top: 319px; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateX(-50%); pointer-events: none; }
+		.toast { padding: 7px 14px; color: #fff1bd; border: 1px solid #f1d77d99; border-radius: 18px; background: #173e38ed; box-shadow: 0 4px 12px #00190f99; font-size: 13px; font-weight: 800; animation: toast-in 1.65s ease both; }
+		@keyframes toast-in { 0% { opacity: 0; transform: translateY(8px) scale(.96); } 15%,75% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-5px); } }
+		.modal { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: #03171dd9; backdrop-filter: blur(5px); }
+		.modal[hidden] { display: none; }
+		.modal-card { width: min(620px, 100%); max-height: min(80vh, 650px); overflow: auto; padding: 20px; color: #eaf2e9; border: 1px solid #d6bd6a88; border-radius: 12px; background: linear-gradient(145deg,#143a3b,#0b242c); box-shadow: 0 18px 50px #0009; }
+		.modal-card header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #d9ead733; }
+		.modal-card h2 { margin: 0; color: #f5d775; font-family: Georgia,serif; font-size: 22px; font-weight: 500; }
+		.modal-card header button { padding: 6px 11px; color: #d8e5dc; border: 1px solid #72918b; border-radius: 6px; background: #173b40; }
+		.rules-body { display: grid; gap: 10px; color: #c3d5ca; font-size: 13px; line-height: 1.5; }
+		.rules-body label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid #ffffff14; }
+		.rules-body select { max-width: 230px; padding: 7px; color: #f1f4e9; border: 1px solid #55777a; border-radius: 6px; background: #102f35; }
+		.discard-list { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 15px; }
+		.round-summary { width: min(560px,100%); }
+		.round-stat-line { display: grid; grid-template-columns: 1fr repeat(3,auto); gap: 12px; align-items: center; padding: 9px 2px; color: #e3ece3; border-bottom: 1px solid #ffffff16; font-size: 12px; }
+		.round-stat-line.winner { color: #f5d775; font-weight: 800; }
+		.round-stat-line .burned { color: #ff9b8a; font-weight: 800; }
+		.round-summary > .run-button { margin-top: 15px; }
+		.seed-control { display: flex; align-items: center; gap: 5px; color: #b9ccc2; font-size: 11px; }
+		.seed-control input { width: 55px; height: 32px; padding: 3px 5px; color: white; border: 1px solid #55777a; border-radius: 5px; background: #102f35; }
+		.bots-disclosure { position: relative; }
+		.bots-disclosure > summary { display: grid; place-items: center; height: 36px; padding: 0 10px; color: #e8d28c; border: 1px solid #7c8064; border-radius: 7px; background: linear-gradient(#43514a,#273c37); cursor: pointer; font-size: 12px; font-weight: 800; list-style: none; }
+		.bots-disclosure > summary::-webkit-details-marker { display: none; }
+		.watch-bot-settings { position: absolute; z-index: 50; right: -100px; bottom: calc(100% + 8px); display: grid; gap: 7px; width: min(350px, 82vw); max-height: 55vh; overflow: auto; padding: 11px; color: #dce7dc; border: 1px solid #8ca99b; border-radius: 9px; background: linear-gradient(145deg,#153d3c,#0a242b); box-shadow: 0 12px 28px #0009; }
+		.watch-bot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; padding: 6px 7px; border-left: 3px solid var(--seat-color); background: #ffffff09; font-size: 10px; }
+		.watch-bot-row strong { grid-column: 1 / -1; color: var(--seat-color); font-size: 11px; }
+		.recap-line { margin: 8px 0; padding: 9px 11px; color: #dce8df; border-left: 3px solid var(--seat-color); background: #ffffff08; font-size: 12px; line-height: 1.5; }
+		.recap-line strong { color: var(--seat-color); }
+		.recap-heading { margin: 16px 0 7px; color: #f3d477; font-family: Georgia,serif; font-size: 16px; font-weight: 500; }
+		.speed-range { display: flex; align-items: center; gap: 5px; color: #b9ccc2; font-size: 11px; }
+		.speed-range input { width: 75px; accent-color: #f0d06e; }
+		.bot-settings { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 20px; }
+		.bot-setting-row { display: grid; grid-template-columns: 155px repeat(3,minmax(130px,1fr)); align-items: center; gap: 14px; padding: 10px 12px; border-bottom: 1px solid #d9ead72e; color: #c5d6cc; font-size: 11px; }
+		.bot-setting-name { color: #f4d578; font-size: 12px; font-weight: 800; }
+		.bot-setting-control { display: grid; grid-template-columns: 1fr 29px; align-items: center; gap: 5px; }
+		.bot-setting-control input { width: 100%; accent-color: #e9ca66; }
+		.bot-setting-control output { color: #f2df9c; text-align: right; }
+		.footer {
+			position: relative;
+			z-index: 30;
+			flex: 0 0 90px;
+			display: grid;
+			grid-template-rows: 36px 48px;
+			gap: 2px;
+			padding: 3px 18px 5px;
+			border-top: 1px solid #a3c8be24;
+			background: linear-gradient(90deg, #071b22f2, #0d2c34f2 50%, #071b22f2);
+		}
+		.caption-line { display: flex; align-items: center; justify-content: center; min-width: 0; color: #e6ede7; font-size: 14px; text-align: center; }
+		.caption-line span { overflow: hidden; max-width: 1000px; text-overflow: ellipsis; white-space: nowrap; }
+		.winner-banner { display: none; position: absolute; z-index: 25; left: 50%; top: 84px; width: 470px; padding: 11px 20px; color: #3e2a09; border: 2px solid #ffeaa0; border-radius: 9px; background: linear-gradient(100deg, #d79c32, #ffe788 45%, #d8a039); box-shadow: 0 7px 21px #0009; font-size: 22px; font-weight: 900; text-align: center; transform: translateX(-50%); }
+		.winner-banner.show { display: block; animation: winner-in .35s ease-out both; }
+		@keyframes winner-in { from { opacity: 0; transform: translate(-50%, -12px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+		.control-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+		.control-button { min-width: 112px; height: 38px; padding: 0 15px; color: #f2f4ef; border: 1px solid #73969a; border-radius: 7px; background: linear-gradient(#1b4c55, #103740); box-shadow: 0 3px 8px #0005; font-size: 14px; font-weight: 700; }
+		.control-button.primary { color: #30240e; border-color: #f2ce73; background: linear-gradient(#ffdf81, #c99837); }
+		.speed-group { display: flex; align-items: center; gap: 0; height: 36px; padding: 3px; border: 1px solid #527279; border-radius: 8px; background: #071f27; }
+		.speed-group button { height: 28px; padding: 0 12px; color: #afc3bf; border: 0; border-radius: 5px; background: transparent; font-size: 12px; font-weight: 700; }
+		.speed-group button.active { color: #273116; background: #e8c65e; }
+		.footer { grid-template-rows: 30px 48px; flex-basis: 84px; }
+		.control-row { justify-content: space-between; gap: 10px; }
+		.view-tabs, .watch-controls { display: flex; align-items: center; gap: 7px; }
+		.watch-controls[hidden] { display: none !important; }
+		.nav-tab { height: 36px; padding: 0 13px; color: #b6cbc4; border: 1px solid #45666d; border-radius: 7px; background: #0c2830; font-size: 12px; font-weight: 700; }
+		.nav-tab.active { color: #30240e; border-color: #f2ce73; background: linear-gradient(#ffdf81, #c99837); }
+		.analysis-view { position: absolute; inset: 0; display: none; overflow: auto; padding: 24px clamp(20px, 5vw, 72px) 32px; color: #ecf2e9; background: radial-gradient(ellipse at 50% 0%, #17454a 0, #0b292f 52%, #081d24 100%); }
+		.analysis-view.active { display: block; }
+		.analysis-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; max-width: 1120px; margin: 0 auto 20px; padding-bottom: 15px; border-bottom: 1px solid #d9ead72e; }
+		.analysis-kicker { margin-bottom: 5px; color: #a9c6b8; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+		.analysis-header h1 { margin: 0; color: #f8f4e8; font-family: Georgia, serif; font-size: 30px; font-weight: 500; }
+		.analysis-header p { max-width: 570px; margin: 5px 0 0; color: #b5c9c0; font-size: 13px; line-height: 1.5; }
+		.analysis-panel { display: none; max-width: 1120px; margin: 0 auto; }
+		.analysis-panel.active { display: block; }
+		.analysis-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+		.analysis-toolbar label { color: #c5d6cc; font-size: 12px; font-weight: 700; }
+		.analysis-toolbar select { height: 36px; padding: 0 28px 0 10px; color: #f1f4e9; border: 1px solid #55777a; border-radius: 6px; background: #102f35; }
+		.run-button { height: 36px; padding: 0 16px; color: #263014; border: 1px solid #f2d57b; border-radius: 6px; background: linear-gradient(#ffdf81, #c99837); font-size: 12px; font-weight: 800; }
+		.run-button:disabled { opacity: .55; }
+		.run-status { color: #b7c9bd; font-size: 12px; }
+		.metric-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 24px; border-top: 1px solid #d9ead72e; border-bottom: 1px solid #d9ead72e; }
+		.sim-metric { min-height: 82px; padding: 15px 18px 13px; border-right: 1px solid #d9ead72e; }
+		.sim-metric:last-child { border-right: 0; }
+		.sim-metric span { display: block; color: #a8c0b5; font-size: 11px; font-weight: 700; }
+		.sim-metric strong { display: block; margin-top: 5px; color: #f3d477; font-family: Georgia, serif; font-size: 26px; font-weight: 500; }
+		.sim-metric strong.ci-value { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+		.chart-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; }
+		.chart-section { min-width: 0; padding: 15px 0 8px; border-top: 1px solid #d9ead72e; }
+		.chart-section h2 { margin: 0 0 4px; color: #ecf0e7; font-family: Georgia, serif; font-size: 18px; font-weight: 500; }
+		.chart-section p { margin: 0 0 10px; color: #9fb9ad; font-size: 11px; }
+		.chart-slot { width: 100%; min-height: 220px; }
+		.chart-slot svg { display: block; width: 100%; height: auto; overflow: visible; }
+		.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 9px; color: #c4d1c8; font-size: 11px; }
+		.legend-item { display: flex; align-items: center; gap: 6px; }
+		.legend-swatch { width: 10px; height: 10px; border-radius: 2px; }
+		.method-note { margin-top: 18px; padding-top: 12px; color: #a8beb3; border-top: 1px solid #d9ead72e; font-size: 12px; line-height: 1.55; }
+		.tournament-summary { display: flex; flex-wrap: wrap; gap: 14px 30px; padding: 13px 0; color: #b8ccc2; border-top: 1px solid #d9ead72e; border-bottom: 1px solid #d9ead72e; font-size: 12px; }
+		.tournament-summary strong { color: #f3d477; }
+		.results-table { width: 100%; margin-top: 18px; border-collapse: collapse; color: #dbe6dd; font-size: 12px; }
+		.results-table th { padding: 10px 12px; color: #a9c3b6; border-bottom: 1px solid #d9ead74c; font-size: 10px; letter-spacing: .7px; text-align: left; text-transform: uppercase; }
+		.results-table td { padding: 11px 12px; border-bottom: 1px solid #d9ead71f; }
+		.results-table tbody tr:first-child td { color: #ffe58d; }
+		.bot-label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+		.bot-label span { display: inline-grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: #ffffff13; }
+		.bar-track { height: 9px; overflow: hidden; border-radius: 5px; background: #ffffff12; }
+		.bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #38a86a, #e5c35d); }
+		.empty-results { padding: 35px 0; color: #9db8ac; border-top: 1px solid #d9ead72e; font-size: 13px; }
+		@media (max-width: 800px) {
+			.footer { padding-right: 8px; padding-left: 8px; }
+			.control-row { gap: 5px; }
+			.view-tabs, .watch-controls { gap: 4px; }
+			.nav-tab { padding: 0 8px; font-size: 10px; }
+			.control-button { min-width: 0; padding: 0 8px; font-size: 12px; }
+			.speed-group button { padding: 0 7px; }
+			.analysis-view { padding: 18px 18px 25px; }
+			.analysis-header { align-items: start; flex-direction: column; gap: 8px; }
+			.metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+			.sim-metric:nth-child(2) { border-right: 0; }
+			.sim-metric:nth-child(-n+2) { border-bottom: 1px solid #d9ead72e; }
+			.chart-grid { grid-template-columns: 1fr; gap: 16px; }
+			.bot-setting-row { grid-template-columns: 95px repeat(3,minmax(88px,1fr)); gap: 6px; padding: 8px 3px; font-size: 9px; }
+			.bot-setting-control { grid-template-columns: 1fr 22px; }
+			.speed-range input { width: 48px; }
+		}
+		.bottom-hand .card.newest { animation: deal-card .42s ease-out both; }
+		.bottom-hand .card:hover { transform: translateY(-17px) rotate(var(--tilt, 0deg)); }
+		.stage.dealing .bottom-hand .card { animation: card-deal .5s ease-out both; animation-delay: calc(var(--deal-index) * 28ms); }
+		.stage.dealing .mini-fan i { animation: back-deal .36s ease-out both; }
+		.stage.dealing .mini-fan i:nth-child(2) { animation-delay: 70ms; }
+		.stage.dealing .mini-fan i:nth-child(3) { animation-delay: 140ms; }
+		.drop-zone .meld-group { animation: meld-in .36s ease-out both; }
+		.revealed-hand { width: 100%; flex-wrap: wrap; justify-content: center; }
+		.revealed-hand .card { flex-basis: 27px; width: 27px; height: 43px; margin-right: -7px; }
+		.revealed-hand .card-rank { top: 3px; left: 3px; font-size: 12px; }
+		.revealed-hand .card-suit { margin-top: 7px; font-size: 15px; }
+		.opponent-hand { flex-wrap: nowrap; width: max-content; max-width: 100%; }
+		.opponent-hand .card { flex-basis: 27px; width: 27px; height: 43px; margin-right: -8px; }
+		.opponent-hand .card-rank { top: 3px; left: 3px; font-size: 12px; }
+		.opponent-hand .card-suit { margin-top: 7px; font-size: 15px; }
+		@keyframes deal-card { from { opacity: .2; transform: translateY(-175px) scale(.45) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)); } }
+		@keyframes card-deal { from { opacity: .15; transform: translateY(-230px) scale(.36) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)); } }
+		@keyframes back-deal { from { opacity: .2; transform: translateY(-75px) scale(.5) rotate(var(--fan-angle)); } to { opacity: 1; transform: rotate(var(--fan-angle)); } }
+		@keyframes meld-in { from { opacity: .3; transform: translateY(-24px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+		@media (max-width: 980px) {
+			.footer { grid-template-rows: 27px 76px; flex-basis: 108px; }
+			.control-row { display: grid; grid-template-columns: 1fr; grid-template-rows: 34px 38px; justify-items: center; gap: 2px; }
+			.control-row, .watch-controls, .view-tabs { gap: 4px; }
+			.watch-controls { justify-content: center; }
+			.control-button { min-width: 0; padding: 0 7px; font-size: 11px; }
+			.nav-tab { padding: 0 7px; font-size: 10px; }
+			.seed-control input { width: 46px; }
+			.speed-range input { width: 43px; }
+		}
+		.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+		@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+	</style>
+</head>
+<body>
+	<main class="app" aria-label="Tongits watch mode">
+		<div id="sceneViewport" class="scene-viewport">
+			<section id="stage" class="stage" aria-label="Tongits table">
+				<div class="table" aria-hidden="true"></div>
+				<div class="top-tools" aria-label="Game tools">
+					<button class="round-icon" aria-label="Back" title="Back">‹</button>
+					<button id="settingsButton" class="round-icon" aria-label="Settings" title="Settings">⚙</button>
+					<button id="rulesButton" class="round-icon" aria-label="Rules" title="Rules">?</button>
+				</div>
+				<div class="round-panel">
+					<div class="top-avatar" aria-hidden="true">♟</div>
+					<div class="round-info"><strong id="roundLabel">Round: 1</strong><span id="roundWins" class="crown-row"></span></div>
+				</div>
+				<div class="room-panel">Room: <strong>WATCH MODE</strong><br>Players: <strong>3 BOTS</strong></div>
+
+				<div id="leftPlate" class="plate plate-left"></div>
+				<div id="rightPlate" class="plate plate-right"></div>
+				<div id="bottomPlate" class="plate plate-bottom"></div>
+
+				<div id="leftDrop" class="drop-zone drop-left" aria-label="Left opponent meld area"><div class="meld-list"></div></div>
+				<div id="rightDrop" class="drop-zone drop-right" aria-label="Right opponent meld area"><div class="meld-list"></div></div>
+				<div id="bottomDrop" class="drop-zone drop-bottom" aria-label="Bottom player meld area"><div class="meld-list"></div></div>
+
+				<div class="stock-discard">
+					<button id="stockButton" class="pile stock-pile" type="button" aria-label="Draw from stock"><span class="card back stock-card" aria-hidden="true"></span><span id="stockCount" class="pile-count">16</span></button>
+					<div class="pile"><button id="discardButton" class="discard-slot" type="button" aria-label="Take top discard"></button><button id="discardPileButton" class="magnifier" aria-label="View discard pile">⌕</button></div>
+				</div>
+				<div id="bottomHand" class="bottom-hand" aria-label="Aya's cards"></div>
+
+				<button id="dropAction" class="action action-drop" type="button">Drop</button>
+				<button id="drawAction" class="action action-draw" type="button">Draw</button>
+				<button id="dumpAction" class="action action-dump" type="button">Dump</button>
+				<button id="callDrawAction" class="action action-call" type="button" hidden>Call Draw</button>
+				<div id="showdownActions" class="showdown-actions" hidden><button id="challengeAction" type="button">Challenge</button><button id="foldAction" type="button">Fold</button></div>
+				<button id="autoMeldAction" class="action action-auto" type="button">Auto Meld</button>
+				<button id="sortAction" class="action action-sort" type="button">Sort</button>
+				<div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+				<div id="winnerBanner" class="winner-banner" role="status" aria-live="polite"></div>
+			</section>
+		</div>
+		<section id="analysisView" class="analysis-view" aria-live="polite">
+			<header class="analysis-header">
+				<div><div class="analysis-kicker">Tongits · Simulation lab</div><h1 id="analysisTitle">Monte Carlo lab</h1><p id="analysisDescription">Measure how a random deal improves with no opponents in the hand.</p></div>
+			</header>
+			<section id="montePanel" class="analysis-panel active" aria-label="Monte Carlo analysis">
+				<div class="analysis-toolbar"><label for="mcTrials">Random deals</label><select id="mcTrials"><option value="250">250</option><option value="500" selected>500</option><option value="1000">1,000</option><option value="2500">2,500</option></select><button id="runMonte" class="run-button" type="button">Run Monte Carlo</button><span id="mcStatus" class="run-status">Ready</span></div>
+				<div id="mcResults" class="empty-results">Run the experiment to calculate deadwood trends from fresh 12-card deals.</div>
+			</section>
+			<section id="tournamentPanel" class="analysis-panel" aria-label="Agent-based tournament">
+				<div class="analysis-toolbar"><label for="tournamentGames">Games</label><select id="tournamentGames"><option value="100" selected>100</option><option value="300">300</option><option value="500">500</option><option value="1000">1,000</option><option value="2000">2,000</option></select><button id="runTournament" class="run-button" type="button">Run tournament</button><span id="tournamentStatus" class="run-status">Ready</span></div>
+				<div id="botSettings" class="bot-settings"></div>
+				<div id="tournamentResults" class="empty-results">Run a tournament to compare the three bot profiles across shuffled seats.</div>
+				<section class="sweep-section"><h2>Sensitivity sweep</h2><p>Change one agent setting at a time to see whether the tournament leader changes.</p>
+					<div class="analysis-toolbar"><label for="sweepBot">Bot</label><select id="sweepBot"></select><label for="sweepSetting">Setting</label><select id="sweepSetting"><option value="drawThreshold">Draw threshold</option><option value="challengeThreshold">Challenge threshold</option><option value="aggression">Aggression</option></select><button id="runSweep" class="run-button" type="button">Run sensitivity sweep</button><span id="sweepStatus" class="run-status">Ready</span></div>
+					<div id="sweepResults" class="empty-results">Choose an agent and setting, then run the sweep.</div>
+				</section>
+			</section>
+		</section>
+		<div id="discardModal" class="modal" hidden><section class="modal-card"><header><h2>Discard pile</h2><button type="button" data-close-modal>Close</button></header><div id="discardList" class="discard-list"></div></section></div>
+		<div id="rulesModal" class="modal" hidden><section class="modal-card"><header><h2>Rules and settings</h2><button type="button" data-close-modal>Close</button></header><div class="rules-body">
+			<p>3 players · 52 cards · dealer gets 13, others 12 · Ace is low in runs.</p><p>Draw stock or take the top discard only when it completes a meld. Expose melds, sapaw legal extensions, then dump exactly one card.</p><p>Call Draw at your turn start after opening. Opened opponents may challenge; otherwise they fold. Lowest deadwood among caller and challengers wins, with ties going to challengers by default.</p><p>Unopened players are burned and cannot challenge or win a stock-out. If every player is burned, the round is void.</p>
+			<label>Sapaw blocks a Draw call<select id="sapawDuration"><option value="round">For the rest of the round</option><option value="next-turn">Until your next turn</option></select></label><label>Showdown tie goes to<select id="tieBreakSelect"><option value="challenger">Challenger (default)</option><option value="caller">Caller</option></select></label>
+			</div></section></div>
+		<div id="roundModal" class="modal" hidden><section class="modal-card round-summary"><header><h2 id="roundResultTitle">Round complete</h2><button type="button" data-close-modal>Close</button></header><div id="roundResultBody"></div><button id="nextRoundButton" class="run-button" type="button">Next round</button></section></div>
+
+		<footer class="footer">
+			<div class="caption-line" aria-live="polite"><span id="moveCaption">Shuffling the deck...</span></div>
+			<div class="control-row">
+				<nav class="view-tabs" aria-label="Simulation views" role="tablist">
+					<button class="nav-tab active" type="button" role="tab" aria-selected="true" data-view="watch">Watch</button>
+					<button class="nav-tab" type="button" role="tab" aria-selected="false" data-view="monte">Monte Carlo</button>
+					<button class="nav-tab" type="button" role="tab" aria-selected="false" data-view="tournament">Tournament</button>
+					</nav>
+				<div id="watchControls" class="watch-controls" aria-label="Watch controls">
+					<button id="modeButton" class="control-button" type="button">Play mode</button>
+					<details id="botsDisclosure" class="bots-disclosure"><summary>Bots</summary><div id="watchBotSettings" class="watch-bot-settings"></div></details>
+					<button id="playButton" class="control-button primary" type="button">Ⅱ Pause</button>
+					<button id="stepButton" class="control-button" type="button">Next action</button>
+					<button id="skipButton" class="control-button" type="button">Skip to end</button>
+					<label class="speed-range">Speed <input id="speedSlider" type="range" min="0.6" max="1.4" value="1" step="0.2"></label>
+					<label class="seed-control">Seed <input id="seedInput" type="number" value="1" min="1" step="1"></label>
+					<button id="newRoundButton" class="control-button" type="button">↻ New game</button>
+				</div>
+			</div>
+		</footer>
+	</main>
+
+	<script>
+		(() => {
+			"use strict";
+
+			const SUITS = ["♦", "♥", "♠", "♣"];
+			const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+			const PLAYERS = [
+				{ name: "Mikachan", strategy: "Aggressive", avatar: "👩🏻", seatColor: "#e5a44f", personality: "Opens early, exposes melds, takes every legal sapaw, and challenges often.", sapawBehavior: "Takes every legal extension immediately.", drawThreshold: 28, challengeThreshold: 52, aggression: 88 },
+				{ name: "Ronieyah", strategy: "Cautious", avatar: "🧑🏻", seatColor: "#72b9d0", personality: "Keeps melds hidden longer, calls Draw only with low deadwood, and folds when uncertain.", sapawBehavior: "Saps a 7+ point card, or when deadwood exceeds challenge threshold by 12.", drawThreshold: 12, challengeThreshold: 18, aggression: 34 },
+				{ name: "Elbingbong", strategy: "Card-counter", avatar: "👩🏽", seatColor: "#99c776", personality: "Tracks discards and exposed cards, then samples unseen hands before Draw or Challenge decisions.", sapawBehavior: "Saps only when the card is not protecting a nearby set or run.", drawThreshold: 20, challengeThreshold: 36, aggression: 62 },
+			];
+			const RULES = { tieBreak: "challenger", sapawBlockDuration: "round" };
+			const dom = {
+				stage: document.getElementById("stage"),
+				viewport: document.getElementById("sceneViewport"),
+				round: document.getElementById("roundLabel"),
+				roundWins: document.getElementById("roundWins"),
+				stockButton: document.getElementById("stockButton"),
+				discard: document.getElementById("discardButton"),
+				analysis: document.getElementById("analysisView"),
+				analysisTitle: document.getElementById("analysisTitle"),
+				analysisDescription: document.getElementById("analysisDescription"),
+				montePanel: document.getElementById("montePanel"),
+				tournamentPanel: document.getElementById("tournamentPanel"),
+				watchControls: document.getElementById("watchControls"),
+				stock: document.getElementById("stockCount"),
+				hand: document.getElementById("bottomHand"),
+				caption: document.getElementById("moveCaption"),
+				banner: document.getElementById("winnerBanner"),
+				play: document.getElementById("playButton"),
+				toastLayer: document.getElementById("toastLayer"),
+				callButton: document.getElementById("callDrawAction"),
+				showdown: document.getElementById("showdownActions"),
+				discardModal: document.getElementById("discardModal"),
+				roundModal: document.getElementById("roundModal"),
+				plates: [document.getElementById("bottomPlate"), document.getElementById("leftPlate"), document.getElementById("rightPlate")],
+				zones: [document.querySelector("#bottomDrop .meld-list"), document.querySelector("#leftDrop .meld-list"), document.querySelector("#rightDrop .meld-list")],
+			};
+
+			let game;
+			let roundNumber = 0;
+			let speed = 1;
+			let playing = true;
+			let lastStep = performance.now();
+			let currentView = "watch";
+			let playMode = false;
+			let selectedCards = new Set();
+			let selectedMeld = null;
+			let humanDecisionShown = false;
+			let modalGame = null;
+			let seedValue = 1;
+			let nextThinkAt = 0;
+			const careerStats = Object.fromEntries(PLAYERS.map((player) => [player.strategy, { roundWins: 0, tongits: 0, drawWinsFold: 0, drawWinsChallenge: 0, caughtDrawCalls: 0, burned: 0, drawCalls: 0, sapaws: 0 }]));
+			careerStats.Human = { roundWins: 0, tongits: 0, drawWinsFold: 0, drawWinsChallenge: 0, caughtDrawCalls: 0, burned: 0, drawCalls: 0, sapaws: 0 };
+			const expandedWhy = new Set();
+			const agentSettings = Object.fromEntries(PLAYERS.map((player) => [player.strategy, {
+				drawThreshold: player.drawThreshold,
+				challengeThreshold: player.challengeThreshold,
+				aggression: player.aggression,
+			}]));
+
+			function points(card) { return Math.min(card.rank, 10); }
+			function cardText(card) { return `${card.label}${card.suit}`; }
+			function mulberry32(seed) {
+				let value = (seed >>> 0) || 1;
+				return () => {
+					value += 0x6d2b79f5;
+					let result = Math.imul(value ^ (value >>> 15), 1 | value);
+					result ^= result + Math.imul(result ^ (result >>> 7), 61 | result);
+					return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
+				};
+			}
+			function makeDeck() {
+				const deck = [];
+				for (let suit = 0; suit < SUITS.length; suit += 1) {
+					for (let rank = 1; rank <= 13; rank += 1) {
+						deck.push({ id: suit * 13 + rank - 1, suitIndex: suit, suit: SUITS[suit], rank, label: RANKS[rank - 1] });
+					}
+				}
+				return deck;
+			}
+			function shuffle(deck, random = Math.random) {
+				for (let i = deck.length - 1; i > 0; i -= 1) {
+					const j = Math.floor(random() * (i + 1));
+					[deck[i], deck[j]] = [deck[j], deck[i]];
+				}
+				return deck;
+			}
+			function combinations(cards, size, visit) {
+				const picked = [];
+				function walk(start) {
+					if (picked.length === size) { visit(picked.slice()); return; }
+					for (let i = start; i <= cards.length - (size - picked.length); i += 1) {
+						picked.push(cards[i]);
+						walk(i + 1);
+						picked.pop();
+					}
+				}
+				walk(0);
+			}
+			function findMelds(hand) {
+				const melds = [];
+				const seen = new Set();
+				const add = (cards) => {
+					const key = cards.map((card) => card.id).sort((a, b) => a - b).join("-");
+					if (!seen.has(key)) { seen.add(key); melds.push({ cards: cards.slice(), ids: new Set(cards.map((card) => card.id)) }); }
+				};
+
+				for (let rank = 1; rank <= 13; rank += 1) {
+					const matching = hand.filter((card) => card.rank === rank);
+					for (let size = 3; size <= Math.min(4, matching.length); size += 1) combinations(matching, size, add);
+				}
+				for (let suit = 0; suit < 4; suit += 1) {
+					const matching = hand.filter((card) => card.suitIndex === suit).sort((a, b) => a.rank - b.rank);
+					for (let start = 0; start < matching.length; start += 1) {
+						let run = [matching[start]];
+						for (let i = start + 1; i < matching.length; i += 1) {
+							if (matching[i].rank !== matching[i - 1].rank + 1) break;
+							run = run.concat(matching[i]);
+							if (run.length >= 3) add(run);
+						}
+					}
+				}
+				return melds;
+			}
+			function bestMelds(hand) {
+				if (!hand.length) return [];
+				const melds = findMelds(hand);
+				const fullMask = (1 << hand.length) - 1;
+				const memberships = hand.map((card, index) => melds.map((meld, meldIndex) => meld.ids.has(card.id) ? meldIndex : -1).filter((i) => i >= 0));
+				const masks = melds.map((meld) => hand.reduce((mask, card, index) => meld.ids.has(card.id) ? mask | (1 << index) : mask, 0));
+				const scores = melds.map((meld) => meld.cards.reduce((sum, card) => sum + points(card), 0) * 100 + meld.cards.length);
+				const memo = new Map();
+				function solve(mask) {
+					if (!mask) return { score: 0, chosen: [] };
+					if (memo.has(mask)) return memo.get(mask);
+					let index = 0;
+					while (!(mask & (1 << index))) index += 1;
+					let best = solve(mask & ~(1 << index));
+					for (const meldIndex of memberships[index]) {
+						const meldMask = masks[meldIndex];
+						if ((mask & meldMask) !== meldMask) continue;
+						const tail = solve(mask ^ meldMask);
+						const candidate = { score: tail.score + scores[meldIndex], chosen: [meldIndex, ...tail.chosen] };
+						if (candidate.score > best.score) best = candidate;
+					}
+					memo.set(mask, best);
+					return best;
+				}
+				return solve(fullMask).chosen.map((index) => melds[index].cards);
+			}
+			function deadwood(hand) {
+				const used = new Set(bestMelds(hand).flat().map((card) => card.id));
+				return hand.reduce((sum, card) => sum + (used.has(card.id) ? 0 : points(card)), 0);
+			}
+			function currentDeadwood(player) { return deadwood(player.hand); }
+			function createGame(number, profiles = PLAYERS, dealerSeat = (number - 1) % 3, config = RULES, playMode = false, seed = number) {
+				const rng = mulberry32(seed);
+				const deck = shuffle(makeDeck(), rng);
+				const players = profiles.map((profile) => ({
+					...profile, hand: [], exposed: [], opened: false, burned: false, isHuman: playMode && profile.strategy === "Human",
+					sapawBlockedRound: false, sapawBlockNextTurn: false, sapawBlockActive: false,
+					newest: null, reason: "Waiting", why: "No decision yet.", lastDecision: null, pendingDecision: null, actionHistory: [], caughtThisRound: false,
+					stats: { roundWins: 0, tongits: 0, drawWinsFold: 0, drawWinsChallenge: 0, caughtDrawCalls: 0, burned: 0, drawCalls: 0, sapaws: 0 },
+				}));
+				for (let count = 0; count < 13; count += 1) {
+					for (let offset = 0; offset < 3; offset += 1) {
+						const seat = (dealerSeat + offset) % 3;
+						if (seat === dealerSeat || count < 12) players[seat].hand.push(deck.pop());
+					}
+				}
+				const openingDiscard = players[dealerSeat].hand.pop();
+				return {
+						round: number, seed, dealerSeat, players, deck, discard: [openingDiscard],
+					current: (dealerSeat + 1) % 3, phase: "start", turnNumber: 0, turns: 0,
+						over: false, winner: null, winners: [], result: "", ending: "", caption: `Dealer opens with ${cardText(openingDiscard)}.`,
+					pendingCall: null, config: { ...RULES, ...config }, log: [`${players[dealerSeat].name} deals and discards ${cardText(openingDiscard)}.`], playMode, rng, isSimulation: false,
+				};
+			}
+			function sortHand(player) { player.hand.sort((a, b) => a.id - b.id); }
+			function exposeMelds(player, selectedMelds) {
+				if (!Array.isArray(selectedMelds) || !selectedMelds.length) return { ok: false, reason: "Select one or more melds." };
+				const used = new Set();
+				const groups = [];
+				for (const ids of selectedMelds) {
+					if (!Array.isArray(ids) || ids.length < 3 || ids.length > 13 || new Set(ids).size !== ids.length || ids.some((id) => used.has(id))) return { ok: false, reason: "Meld selection overlaps or has invalid cards." };
+					const cards = ids.map((id) => player.hand.find((card) => card.id === id));
+					if (cards.some((card) => !card) || !isValidMeld(cards)) return { ok: false, reason: "Those cards do not form a valid meld." };
+					cards.forEach((card) => used.add(card.id));
+					groups.push(cards.slice().sort((a, b) => a.rank - b.rank));
+				}
+				player.hand = player.hand.filter((card) => !used.has(card.id));
+				player.exposed.push(...groups);
+				player.opened = true;
+				return { ok: true, groups };
+			}
+			function isSet(cards) {
+				return cards.length >= 3 && cards.length <= 4 && cards.every((card) => card.rank === cards[0].rank) && new Set(cards.map((card) => card.suitIndex)).size === cards.length;
+			}
+			function isRun(cards) {
+				if (cards.length < 3 || cards.length > 13 || !cards.every((card) => card.suitIndex === cards[0].suitIndex)) return false;
+				const ranks = cards.map((card) => card.rank).sort((a, b) => a - b);
+				return ranks.every((rank, index) => index === 0 || rank === ranks[index - 1] + 1);
+			}
+			function isValidMeld(cards) { return Array.isArray(cards) && (isSet(cards) || isRun(cards)); }
+			function validSapaw(cards, card) {
+				if (isSet(cards)) return cards.length === 3 && cards[0].rank === card.rank && cards.every((meldCard) => meldCard.suitIndex !== card.suitIndex);
+				if (!isRun(cards) || cards[0].suitIndex !== card.suitIndex) return false;
+				const ranks = cards.map((meldCard) => meldCard.rank);
+				return card.rank === Math.min(...ranks) - 1 || card.rank === Math.max(...ranks) + 1;
+			}
+			function note(targetGame, message) {
+				targetGame.log.push(message);
+				targetGame.caption = message;
+				if (targetGame === game && /sapaws|Tongits|challenge|fold|Draw at|Burned|caught|wins/i.test(message)) showToast(message);
+			}
+			function recordDecision(targetGame, player, label, fallbackWhy) {
+				const pending = player.pendingDecision || {};
+				const decision = { label: pending.label || label, why: pending.why || fallbackWhy, turn: targetGame.turnNumber || targetGame.turns || 0 };
+				player.lastDecision = decision;
+				player.reason = decision.label;
+				player.why = decision.why;
+				player.pendingDecision = null;
+				player.actionHistory.push(decision);
+				if (player.actionHistory.length > 24) player.actionHistory.shift();
+				return decision;
+			}
+			function nextSeat(seat) { return (seat + 1) % 3; }
+			function beginSeat(targetGame, seat) {
+				const player = targetGame.players[seat];
+				if (player.sapawBlockNextTurn) {
+					player.sapawBlockNextTurn = false;
+					player.sapawBlockActive = true;
+				}
+			}
+			function recordBurned(targetGame) {
+				for (const player of targetGame.players) {
+					if (!player.opened && !player.burned) {
+						player.burned = true;
+						player.stats.burned += 1;
+						if (!targetGame.isSimulation) careerStats[player.strategy].burned += 1;
+						if (targetGame === game) showToast(`${player.name} is Burned.`);
+					}
+				}
+			}
+			function resolveWinner(targetGame, seat, result, ending = result) {
+				targetGame.over = true;
+				targetGame.winner = seat;
+				targetGame.winners = seat === null ? [] : [seat];
+				targetGame.result = result;
+				targetGame.ending = ending;
+				targetGame.phase = "over";
+				targetGame.current = seat;
+				recordBurned(targetGame);
+				if (seat !== null) {
+					const winner = targetGame.players[seat];
+					winner.stats.roundWins += 1;
+					if (ending === "Tongits") winner.stats.tongits += 1;
+					if (ending === "Draw fold") winner.stats.drawWinsFold += 1;
+					if (ending === "Draw challenge") winner.stats.drawWinsChallenge += 1;
+					if (!targetGame.isSimulation) {
+						careerStats[winner.strategy].roundWins += 1;
+						if (ending === "Tongits") careerStats[winner.strategy].tongits += 1;
+						if (ending === "Draw fold") careerStats[winner.strategy].drawWinsFold += 1;
+						if (ending === "Draw challenge") careerStats[winner.strategy].drawWinsChallenge += 1;
+					}
+				}
+				targetGame.caption = seat === null ? "Round void: all players were burned." : `${targetGame.players[seat].name} wins by ${result}.`;
+				targetGame.revealAll = true;
+				if (targetGame === game) playing = false;
+			}
+			function finishVoid(targetGame) {
+				recordBurned(targetGame);
+				targetGame.over = true;
+				targetGame.winner = null;
+				targetGame.winners = [];
+				targetGame.result = "Round void";
+				targetGame.ending = "Void";
+				targetGame.phase = "over";
+				targetGame.revealAll = true;
+				targetGame.caption = "Round void: all players were burned.";
+				if (targetGame === game) playing = false;
+			}
+			function finishByStock(targetGame) {
+				const eligible = targetGame.players.map((player, seat) => ({ player, seat })).filter(({ player }) => player.opened);
+				if (!eligible.length) return finishVoid(targetGame);
+				const lowest = Math.min(...eligible.map(({ player }) => currentDeadwood(player)));
+				const winners = eligible.filter(({ player }) => currentDeadwood(player) === lowest).map(({ seat }) => seat);
+				if (winners.length === 1) return resolveWinner(targetGame, winners[0], "lowest deadwood at stock-out", "Stock out");
+				recordBurned(targetGame);
+				targetGame.over = true;
+				targetGame.winners = winners;
+				targetGame.winner = winners[0];
+				targetGame.result = "shared lowest deadwood at stock-out";
+				targetGame.ending = "Stock out tie";
+				targetGame.phase = "over";
+				targetGame.current = winners[0];
+				for (const seat of winners) {
+					const player = targetGame.players[seat];
+					player.stats.roundWins += 1;
+					if (!targetGame.isSimulation) careerStats[player.strategy].roundWins += 1;
+				}
+				targetGame.caption = `${winners.map((seat) => targetGame.players[seat].name).join(" and ")} share the stock-out win.`;
+				targetGame.revealAll = true;
+				if (targetGame === game) playing = false;
+			}
+			function finishTongits(targetGame, seat) {
+				note(targetGame, `${targetGame.players[seat].name} wins Tongits!`);
+				resolveWinner(targetGame, seat, "Tongits", "Tongits");
+			}
+			function startDrawCall(targetGame, callerSeat) {
+				const responders = [nextSeat(callerSeat), nextSeat(nextSeat(callerSeat))];
+				targetGame.pendingCall = { callerSeat, responders, responseIndex: 0, challengers: [] };
+				targetGame.knocker = callerSeat;
+				targetGame.phase = "showdown";
+				targetGame.current = responders[0];
+				const caller = targetGame.players[callerSeat];
+				caller.reason = `Called Draw at ${currentDeadwood(caller)} points.`;
+				caller.stats.drawCalls += 1;
+				if (!targetGame.isSimulation) careerStats[caller.strategy].drawCalls += 1;
+				recordDecision(targetGame, caller, caller.reason, `Deadwood ${currentDeadwood(caller)} is within the Draw threshold ${caller.drawThreshold}; opened and not blocked by sapaw.`);
+				note(targetGame, caller.reason);
+			}
+			function resolveDrawCall(targetGame) {
+				const call = targetGame.pendingCall;
+				const caller = call.callerSeat;
+				const challengers = call.challengers;
+				if (!challengers.length) {
+					targetGame.knockSuccess = true;
+					return resolveWinner(targetGame, caller, "Draw wins after opponents fold", "Draw fold");
+				}
+				const contenders = [caller, ...challengers].map((seat) => ({ seat, deadwood: currentDeadwood(targetGame.players[seat]), challenger: challengers.includes(seat) }));
+				const lowest = Math.min(...contenders.map((entry) => entry.deadwood));
+				const tied = contenders.filter((entry) => entry.deadwood === lowest);
+				let winner;
+				if (targetGame.config.tieBreak === "caller" && tied.some((entry) => entry.seat === caller)) winner = caller;
+				else winner = (tied.find((entry) => entry.challenger) || tied[0]).seat;
+				targetGame.knockSuccess = winner === caller;
+				if (winner !== caller) {
+					targetGame.players[caller].stats.caughtDrawCalls += 1;
+					targetGame.players[caller].caughtThisRound = true;
+					targetGame.players[caller].reason = "Caught Draw call.";
+					targetGame.players[caller].why = `The challenger had ${currentDeadwood(targetGame.players[winner])} deadwood; caller had ${currentDeadwood(targetGame.players[caller])}.`;
+				}
+				if (winner !== caller && !targetGame.isSimulation) careerStats[targetGame.players[caller].strategy].caughtDrawCalls += 1;
+				return resolveWinner(targetGame, winner, winner === caller ? "Draw wins the challenge" : "challenger wins the showdown", "Draw challenge");
+			}
+			function applyAction(targetGame, seat, action) {
+				const reject = (reason) => ({ ok: false, reason });
+				if (!targetGame || targetGame.over || !action || !targetGame.players[seat]) return reject("Game or player is unavailable.");
+				const player = targetGame.players[seat];
+				if (targetGame.current !== seat) return reject("It is not this player's turn.");
+				if (targetGame.phase === "showdown") {
+					const call = targetGame.pendingCall;
+					if (!call || call.responders[call.responseIndex] !== seat) return reject("Waiting for the other response.");
+					if (action.type !== "fold" && action.type !== "challenge") return reject("Choose Challenge or Fold.");
+					if (action.type === "challenge" && (!player.opened || player.burned)) return reject("Only an opened player can challenge.");
+					if (action.type === "challenge") {
+						call.challengers.push(seat);
+						recordDecision(targetGame, player, "Challenged the Draw call", player.pendingDecision?.why || `Opened player; deadwood ${currentDeadwood(player)} met the challenge policy.`);
+						note(targetGame, `${player.name} challenges!`);
+					} else {
+						recordDecision(targetGame, player, "Folded on the Draw call", player.pendingDecision?.why || (player.burned || !player.opened ? "A burned or unopened player cannot challenge." : `Deadwood ${currentDeadwood(player)} did not meet the challenge policy.`));
+						note(targetGame, `${player.name} folds.`);
+					}
+					call.responseIndex += 1;
+					if (call.responseIndex >= call.responders.length) resolveDrawCall(targetGame);
+					else targetGame.current = call.responders[call.responseIndex];
+					return { ok: true };
+				}
+				if (action.type === "call") {
+					if (targetGame.phase !== "start") return reject("Draw can only be called at the start of your turn.");
+					if (!player.opened) return reject("You must open before calling Draw.");
+					if (player.sapawBlockedRound || player.sapawBlockActive) return reject("A sapaw blocks this Draw call.");
+					startDrawCall(targetGame, seat);
+					return { ok: true };
+				}
+				if (action.type === "draw") {
+					if (targetGame.phase !== "start") return reject("Draw is only allowed at the start of a turn.");
+					if (action.from === "stock") {
+						if (!targetGame.deck.length) { finishByStock(targetGame); return { ok: true, ended: true }; }
+						const drawn = targetGame.deck.pop();
+						player.hand.push(drawn);
+						player.newest = drawn.id;
+						targetGame.phase = "play";
+						player.sapawBlockActive = false;
+						recordDecision(targetGame, player, "Drew from stock", player.pendingDecision?.why || "No legal discard pickup was selected; draw from stock is always available.");
+						note(targetGame, `${player.name} draws from the stock.`);
+						return { ok: true, card: drawn };
+					}
+					if (action.from === "discard") {
+						const top = targetGame.discard[targetGame.discard.length - 1];
+						if (!top) return reject("The discard pile is empty.");
+						const meld = findMelds(player.hand.concat(top)).filter((candidate) => candidate.ids.has(top.id)).sort((a, b) => b.cards.length - a.cards.length)[0];
+						if (!meld) return reject("The top discard must complete a meld.");
+						targetGame.discard.pop();
+						player.hand.push(top);
+						player.newest = top.id;
+						const opened = exposeMelds(player, [meld.cards.map((card) => card.id)]);
+						if (!opened.ok) return reject(opened.reason);
+						targetGame.phase = "play";
+						player.sapawBlockActive = false;
+						recordDecision(targetGame, player, `Took ${cardText(top)} and opened`, player.pendingDecision?.why || "The top discard completed a valid meld, so it was exposed immediately.");
+						note(targetGame, `${player.name} takes ${cardText(top)} and opens a meld.`);
+						if (!player.hand.length) finishTongits(targetGame, seat);
+						return { ok: true, meld: opened.groups[0] };
+					}
+					return reject("Choose Stock or Discard.");
+				}
+				if (targetGame.phase !== "play") return reject("Draw before playing cards.");
+				if (action.type === "drop") {
+					const result = exposeMelds(player, action.melds);
+					if (!result.ok) return reject(result.reason);
+					recordDecision(targetGame, player, `Dropped ${result.groups.length} meld${result.groups.length === 1 ? "" : "s"}`, player.pendingDecision?.why || "The selected cards form valid non-overlapping sets or runs.");
+					note(targetGame, `${player.name} drops ${result.groups.length} meld${result.groups.length === 1 ? "" : "s"}.`);
+					if (!player.hand.length) finishTongits(targetGame, seat);
+					return { ok: true };
+				}
+				if (action.type === "sapaw") {
+					const card = player.hand.find((entry) => entry.id === action.cardId);
+					const owner = targetGame.players[action.targetSeat];
+					const meld = owner && owner.exposed[action.meldIndex];
+					if (!card || !meld) return reject("Select a card and an exposed meld.");
+					if (!validSapaw(meld, card)) return reject("That card cannot extend this meld.");
+					player.hand = player.hand.filter((entry) => entry.id !== card.id);
+					meld.push(card);
+					player.stats.sapaws += 1;
+					if (!targetGame.isSimulation) careerStats[player.strategy].sapaws += 1;
+					recordDecision(targetGame, player, `Sapawed ${cardText(card)}`, player.pendingDecision?.why || `It legally extends ${owner.name}'s exposed meld.`);
+					if (owner !== player) {
+						if (targetGame.config.sapawBlockDuration === "round") owner.sapawBlockedRound = true;
+						else owner.sapawBlockNextTurn = true;
+					}
+					note(targetGame, `${player.name} sapaws ${cardText(card)}!`);
+					if (!player.hand.length) finishTongits(targetGame, seat);
+					return { ok: true };
+				}
+				if (action.type === "dump") {
+					const card = player.hand.find((entry) => entry.id === action.cardId);
+					if (!card) return reject("Select a card in your hand to dump.");
+					player.hand = player.hand.filter((entry) => entry.id !== card.id);
+					targetGame.discard.push(card);
+					player.newest = null;
+					targetGame.turns += 1;
+					recordDecision(targetGame, player, `Dumped ${cardText(card)} · ${currentDeadwood(player)} deadwood`, player.pendingDecision?.why || "Ended the turn by discarding the selected legal card.");
+					note(targetGame, `${player.name} dumps ${cardText(card)}.`);
+					if (!player.hand.length) finishTongits(targetGame, seat);
+					else {
+						targetGame.current = nextSeat(seat);
+						targetGame.phase = "start";
+						targetGame.turnNumber += 1;
+						beginSeat(targetGame, targetGame.current);
+					}
+					return { ok: true };
+				}
+				return reject("That action is not available.");
+			}
+			function isCallBlocked(targetGame, player) {
+				return player.sapawBlockedRound || player.sapawBlockActive;
+			}
+			function pickBotMelds(targetGame, player) {
+				const melds = bestMelds(player.hand);
+				if (!melds.length) return [];
+				if (player.strategy === "Aggressive") return melds;
+				if (player.strategy === "Card-counter") {
+					return currentDeadwood(player) <= player.drawThreshold + 12 || melds.some((meld) => meld.some((card) => card.id === player.newest)) ? melds : [];
+				}
+				return currentDeadwood(player) <= player.drawThreshold + 5 ? melds : [];
+			}
+			function botShouldSapaw(player, card) {
+				if (player.strategy === "Aggressive") return true;
+				if (player.strategy === "Cautious") return points(card) >= 7 || currentDeadwood(player) > player.challengeThreshold + 12;
+				const protectsSet = player.hand.some((other) => other.id !== card.id && other.rank === card.rank);
+				const protectsRun = player.hand.some((other) => other.id !== card.id && other.suitIndex === card.suitIndex && Math.abs(other.rank - card.rank) <= 2);
+				return !protectsSet && !protectsRun;
+			}
+			function estimateDeadwoodChance(targetGame, player, otherSeat, samples = 300) {
+				const known = new Set(player.hand.map((card) => card.id));
+				for (const owner of targetGame.players) for (const meld of owner.exposed) for (const card of meld) known.add(card.id);
+				for (const card of targetGame.discard) known.add(card.id);
+				const unseen = makeDeck().filter((card) => !known.has(card.id));
+				const otherCount = targetGame.players[otherSeat].hand.length;
+				let favorable = 0;
+				for (let sample = 0; sample < samples; sample += 1) {
+					const shuffled = shuffle(unseen.slice(), targetGame.rng);
+					const guessedHand = shuffled.slice(0, otherCount);
+					const theirDeadwood = deadwood(guessedHand);
+					const ours = currentDeadwood(player);
+					if (ours <= theirDeadwood) favorable += 1;
+				}
+				return favorable / samples;
+			}
+			function estimateCallWinChance(targetGame, callerSeat, samples = 300) {
+				const caller = targetGame.players[callerSeat];
+				const opponents = [0, 1, 2].filter((seat) => seat !== callerSeat && targetGame.players[seat].opened && !targetGame.players[seat].burned);
+				if (!opponents.length) return 1;
+				const known = new Set(caller.hand.map((card) => card.id));
+				for (const player of targetGame.players) for (const meld of player.exposed) for (const card of meld) known.add(card.id);
+				for (const card of targetGame.discard) known.add(card.id);
+				const unseen = makeDeck().filter((card) => !known.has(card.id));
+				let favorable = 0;
+				for (let sample = 0; sample < samples; sample += 1) {
+					const shuffled = shuffle(unseen.slice(), targetGame.rng);
+					let cursor = 0;
+					const callerDeadwood = currentDeadwood(caller);
+					const allLower = opponents.every((seat) => {
+						const count = targetGame.players[seat].hand.length;
+						const guessed = shuffled.slice(cursor, cursor + count);
+						cursor += count;
+						return callerDeadwood < deadwood(guessed);
+					});
+					if (allLower) favorable += 1;
+				}
+				return favorable / samples;
+			}
+			function botShouldChallenge(targetGame, player, callerSeat) {
+				if (!player.opened || player.burned) {
+					player.pendingDecision = { label: "Folded on Draw", why: player.burned ? "Burned players cannot challenge." : "Only opened players may challenge." };
+					return false;
+				}
+				const chance = estimateDeadwoodChance(targetGame, player, callerSeat, player.strategy === "Card-counter" ? 300 : 60);
+				let challenge;
+				let why;
+				if (player.strategy === "Aggressive") {
+					challenge = currentDeadwood(player) <= player.challengeThreshold || targetGame.rng() * 100 < player.aggression;
+					why = currentDeadwood(player) <= player.challengeThreshold ? `Deadwood ${currentDeadwood(player)} is within challenge threshold ${player.challengeThreshold}.` : `Aggressive challenge policy (${player.aggression}% aggression).`;
+				} else if (player.strategy === "Cautious") {
+					challenge = currentDeadwood(player) <= player.challengeThreshold && chance >= .72;
+					why = `Cautious check: deadwood ${currentDeadwood(player)} vs ${player.challengeThreshold}; estimated lower-deadwood chance ${(chance * 100).toFixed(0)}%.`;
+				} else {
+					challenge = chance >= .56 || currentDeadwood(player) <= player.challengeThreshold;
+					why = `300 unseen-hand samples estimate ${(chance * 100).toFixed(0)}% chance to beat the caller.`;
+				}
+				player.pendingDecision = { label: challenge ? "Challenged Draw" : "Folded on Draw", why };
+				return challenge;
+			}
+			function botAction(targetGame = game) {
+				if (targetGame.over) return { ok: false, reason: "Round ended." };
+				const seat = targetGame.current;
+				const player = targetGame.players[seat];
+				if (player.isHuman) return { ok: false, reason: "Waiting for player." };
+				if (targetGame.phase === "showdown") {
+					const caller = targetGame.players[targetGame.pendingCall.callerSeat];
+					const challenge = botShouldChallenge(targetGame, player, targetGame.pendingCall.callerSeat);
+					player.pendingDecision = { label: challenge ? `Challenges ${caller.name}` : `Folds on ${caller.name}`, why: player.pendingDecision?.why || "Only opened, unburned players may challenge." };
+					return applyAction(targetGame, seat, { type: challenge ? "challenge" : "fold" });
+				}
+				if (targetGame.phase === "start") {
+					if (!targetGame.deck.length) return applyAction(targetGame, seat, { type: "draw", from: "stock" });
+					const dead = currentDeadwood(player);
+					let callChance = 1;
+					if (player.strategy === "Card-counter") callChance = estimateCallWinChance(targetGame, seat, 300);
+					const cautiousEnough = player.strategy !== "Cautious" || dead <= Math.min(player.drawThreshold, player.challengeThreshold + 6);
+					if (player.opened && !isCallBlocked(targetGame, player) && dead <= player.drawThreshold && cautiousEnough && callChance >= .5) {
+						player.pendingDecision = {
+							label: `Called Draw at ${dead}`,
+							why: player.strategy === "Card-counter" ? `300 unseen-hand deals estimate ${(callChance * 100).toFixed(0)}% chance to win the call.` : `Opened, not sapaw-blocked, and deadwood ${dead} is at or below Draw threshold ${player.drawThreshold}.`,
+						};
+						return applyAction(targetGame, seat, { type: "call" });
+					}
+					const top = targetGame.discard[targetGame.discard.length - 1];
+					const canTake = top && findMelds(player.hand.concat(top)).some((meld) => meld.ids.has(top.id));
+					player.pendingDecision = canTake
+						? { label: `Took ${cardText(top)} from discard`, why: "The top discard immediately completed a legal meld, so it was exposed." }
+						: { label: "Drew from stock", why: top ? "The top discard did not complete a meld." : "The discard pile is empty." };
+					return applyAction(targetGame, seat, { type: "draw", from: canTake ? "discard" : "stock" });
+				}
+				const melds = pickBotMelds(targetGame, player);
+				if (melds.length) {
+					player.pendingDecision = { label: `Exposes ${melds.length} meld${melds.length === 1 ? "" : "s"}`, why: player.strategy === "Cautious" ? `Deadwood is low enough for the cautious opening rule (${player.drawThreshold}).` : `${player.strategy} policy exposes its current legal melds.` };
+					return applyAction(targetGame, seat, { type: "drop", melds: melds.map((meld) => meld.map((card) => card.id)) });
+				}
+				for (const card of player.hand) {
+					for (let ownerSeat = 0; ownerSeat < 3; ownerSeat += 1) {
+						for (let meldIndex = 0; meldIndex < targetGame.players[ownerSeat].exposed.length; meldIndex += 1) {
+							if (validSapaw(targetGame.players[ownerSeat].exposed[meldIndex], card) && botShouldSapaw(player, card)) {
+								player.pendingDecision = { label: `Sapaws ${cardText(card)}`, why: player.strategy === "Aggressive" ? "Aggressive policy takes every legal extension." : player.strategy === "Cautious" ? `${points(card)}-point card met the cautious sapaw rule.` : "Card-counter kept nearby sets/runs and used an extension that did not protect one." };
+								return applyAction(targetGame, seat, { type: "sapaw", cardId: card.id, targetSeat: ownerSeat, meldIndex });
+							}
+						}
+					}
+				}
+				const used = new Set(bestMelds(player.hand).flat().map((card) => card.id));
+				const loose = player.hand.filter((card) => !used.has(card.id));
+				const dump = (loose.length ? loose : player.hand).slice().sort((a, b) => points(b) - points(a) || b.rank - a.rank)[0];
+				player.pendingDecision = { label: `Dumps ${cardText(dump)}`, why: loose.length ? "Discarded the highest-point card outside the best meld plan." : "No loose cards remained, so discarded the highest-point card." };
+				return applyAction(targetGame, seat, { type: "dump", cardId: dump.id });
+			}
+			function playTurn(targetGame = game) {
+				const actingSeat = targetGame.current;
+				const result = botAction(targetGame);
+				if (targetGame === game) {
+					if (result.ok) {
+						const decision = targetGame.players[actingSeat].lastDecision;
+						if (decision && /Sapaw|Tongits|challenge|fold|Draw|wins/i.test(decision.label)) showToast(decision.label);
+						if (targetGame.ending === "Draw challenge" && !targetGame.knockSuccess) showToast("Caught!");
+					}
+					render();
+				}
+				return result;
+			}
+
+			function scoredDeadwood(hand) {
+				const used = new Set(bestMelds(hand).flat().map((card) => card.id));
+				return hand.reduce((sum, card) => sum + (used.has(card.id) ? 0 : points(card)), 0);
+			}
+			function proportionCI(successes, total) {
+				const rate = total ? successes / total : 0;
+				const margin = total ? 1.96 * Math.sqrt(rate * (1 - rate) / total) : 0;
+				return { rate, low: Math.max(0, rate - margin), high: Math.min(1, rate + margin) };
+			}
+			function meanCI(values) {
+				const mean = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+				const variance = values.length > 1 ? values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1) : 0;
+				const margin = values.length ? 1.96 * Math.sqrt(variance / values.length) : 0;
+				return { mean, sd: Math.sqrt(variance), low: mean - margin, high: mean + margin };
+			}
+			function formatPercentCI(interval) {
+				return `${(interval.rate * 100).toFixed(1)}% (95% CI ${(interval.low * 100).toFixed(1)}-${(interval.high * 100).toFixed(1)})`;
+			}
+			function formatMeanCI(interval) {
+				return `${interval.mean.toFixed(1)} (95% CI ${interval.low.toFixed(1)}-${interval.high.toFixed(1)})`;
+			}
+			function percentile(values, fraction) {
+				const sorted = values.slice().sort((a, b) => a - b);
+				return sorted[Math.round((sorted.length - 1) * fraction)] || 0;
+			}
+			function runMonteCarlo(trials, profiles = getTournamentProfiles()) {
+				const turns = 10;
+				const samples = Array.from({ length: turns + 1 }, () => []);
+				let startingMelds = 0;
+				for (let trial = 0; trial < trials; trial += 1) {
+					const deck = shuffle(makeDeck());
+					let hand = deck.splice(0, 12);
+					if (bestMelds(hand).length) startingMelds += 1;
+					const initialDeadwood = scoredDeadwood(hand);
+					samples[0].push(initialDeadwood);
+					let finished = initialDeadwood === 0;
+					for (let turn = 1; turn <= turns; turn += 1) {
+						if (finished) { samples[turn].push(0); continue; }
+						hand.push(deck.pop());
+						const melds = bestMelds(hand);
+						const used = new Set(melds.flat().map((card) => card.id));
+						const loose = hand.filter((card) => !used.has(card.id));
+						if (!loose.length) {
+							hand = [];
+							finished = true;
+							samples[turn].push(0);
+							continue;
+						}
+						const dumped = loose.slice().sort((a, b) => points(b) - points(a) || b.rank - a.rank)[0];
+						hand = hand.filter((card) => card.id !== dumped.id && !used.has(card.id));
+						samples[turn].push(scoredDeadwood(hand));
+					}
+				}
+				const mean = samples.map((values) => values.reduce((sum, value) => sum + value, 0) / trials);
+				const startingMeldCI = proportionCI(startingMelds, trials);
+				const meanCIByTurn = samples.map((values) => meanCI(values));
+				const reach = profiles.map((player) => samples.map((values) => values.filter((value) => value <= player.drawThreshold).length / trials * 100));
+				return {
+					trials,
+					profiles,
+					startingMeldRate: startingMelds / trials * 100,
+					startingMeldCI,
+					mean,
+					meanCIByTurn,
+					best: samples.map((values) => percentile(values, .1)),
+					worst: samples.map((values) => percentile(values, .9)),
+					reach,
+				};
+			}
+			function lineChartSvg(series, maximum, axisLabel) {
+				const width = 700, height = 250, left = 48, right = 12, top = 12, bottom = 34;
+				const plotWidth = width - left - right, plotHeight = height - top - bottom;
+				const count = Math.max(2, ...series.map((line) => line.values.length));
+				const valueY = (value) => top + plotHeight - (value / maximum) * plotHeight;
+				let markup = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${axisLabel}">`;
+				for (let tick = 0; tick <= 4; tick += 1) {
+					const value = maximum * tick / 4;
+					const y = valueY(value);
+					markup += `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#d9ead725"/><text x="${left - 8}" y="${y + 4}" fill="#9fb9ad" font-size="10" text-anchor="end">${Math.round(value)}</text>`;
+				}
+				for (const tick of [0, Math.floor((count - 1) / 2), count - 1]) {
+					const x = left + plotWidth * tick / (count - 1);
+					const label = count > 12 ? tick + 1 : tick;
+					markup += `<text x="${x}" y="${height - 9}" fill="#9fb9ad" font-size="10" text-anchor="middle">${label}</text>`;
+				}
+				for (const line of series) {
+					const denominator = Math.max(1, line.values.length - 1);
+					const path = line.values.map((value, index) => `${index ? "L" : "M"}${left + plotWidth * index / denominator},${valueY(value)}`).join(" ");
+					markup += `<path d="${path}" fill="none" stroke="${line.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+					if (line.values.length <= 12) {
+						markup += line.values.map((value, index) => `<circle cx="${left + plotWidth * index / denominator}" cy="${valueY(value)}" r="3" fill="${line.color}"/>`).join("");
+					}
+				}
+				return `${markup}</svg>`;
+			}
+			function legendMarkup(series) {
+				return `<div class="chart-legend">${series.map((line) => `<span class="legend-item"><i class="legend-swatch" style="background:${line.color}"></i>${line.name}</span>`).join("")}</div>`;
+			}
+			function renderMonteCarlo(result) {
+				const colors = ["#efce68", "#60c28a", "#e77a75"];
+				const deadwoodSeries = [
+					{ name: "Mean deadwood", color: colors[0], values: result.mean },
+					{ name: "Best 10%", color: colors[1], values: result.best },
+					{ name: "Worst 10%", color: colors[2], values: result.worst },
+				];
+				const reachSeries = result.profiles.map((player, index) => ({ name: `${player.strategy} ≤ ${player.drawThreshold}`, color: colors[index], values: result.reach[index] }));
+				const deadwoodMax = Math.max(20, Math.ceil(Math.max(...result.worst) / 20) * 20);
+				const metrics = [
+					["Random deals", result.trials.toLocaleString()],
+					["Start with a meld", formatPercentCI(result.startingMeldCI)],
+					["Mean deadwood · turn 5", formatMeanCI(result.meanCIByTurn[5])],
+					["Mean deadwood · turn 10", formatMeanCI(result.meanCIByTurn[10])],
+				];
+				const turnFiveReach = result.profiles.map((player, index) => `${player.strategy} ${result.reach[index][5].toFixed(1)}%`);
+				const interpretation = `Of ${result.trials.toLocaleString()} random hands, ${formatPercentCI(result.startingMeldCI)} started with a meld. Mean deadwood was ${formatMeanCI(result.meanCIByTurn[5])} at turn 5 and ${formatMeanCI(result.meanCIByTurn[10])} at turn 10. By turn five, threshold reach was ${turnFiveReach.join(", ")}.`;
+				document.getElementById("mcResults").className = "";
+					document.getElementById("mcResults").innerHTML = `
+					<div class="metric-strip">${metrics.map(([label, value], index) => `<div class="sim-metric"><span>${label}</span><strong class="${index > 0 ? "ci-value" : ""}">${value}</strong></div>`).join("")}</div>
+					<div class="chart-grid">
+						<section class="chart-section"><h2>Deadwood by turn</h2><p>Solo random deals · points remaining after optimal melds and discards</p><div class="chart-slot">${lineChartSvg(deadwoodSeries, deadwoodMax, "Deadwood points by turn")}</div>${legendMarkup(deadwoodSeries)}</section>
+						<section class="chart-section"><h2>Chance of reaching a knock range</h2><p>Share of deals at or below each bot threshold</p><div class="chart-slot">${lineChartSvg(reachSeries, 100, "Chance of reaching knock thresholds by turn")}</div>${legendMarkup(reachSeries)}</section>
+					</div>
+					<p class="method-note">${interpretation} Method: independent 12-card deals, no opponents or discard pickups; this measures chance alone.</p>`;
+			}
+			function getTournamentProfiles() {
+				return PLAYERS.map((player) => ({ ...player, ...agentSettings[player.strategy] }));
+			}
+			function renderBotSettings() {
+				const labels = { drawThreshold: "Call Draw ≤", challengeThreshold: "Challenge ≤", aggression: "Aggression %" };
+				document.getElementById("botSettings").innerHTML = PLAYERS.map((player) => `
+					<div class="bot-setting-row"><div class="bot-setting-name">${player.avatar} ${player.strategy}</div>
+					${Object.entries(labels).map(([key, label]) => `<label>${label}<span class="bot-setting-control"><input type="range" min="0" max="100" step="1" value="${agentSettings[player.strategy][key]}" data-agent="${player.strategy}" data-setting="${key}"><output>${agentSettings[player.strategy][key]}</output></span></label>`).join("")}</div>`).join("");
+				document.querySelectorAll("[data-agent][data-setting]").forEach((input) => input.addEventListener("input", () => {
+					agentSettings[input.dataset.agent][input.dataset.setting] = Number(input.value);
+					input.nextElementSibling.value = input.value;
+					renderWatchBotSettings();
+				}));
+			}
+			function renderWatchBotSettings() {
+				document.getElementById("watchBotSettings").innerHTML = PLAYERS.map((player) => {
+					const settings = agentSettings[player.strategy];
+					return `<div class="watch-bot-row" style="--seat-color:${player.seatColor}"><strong>${player.avatar} ${player.name} · ${player.strategy}</strong><span>Draw threshold</span><b>${settings.drawThreshold}</b><span>Challenge threshold</span><b>${settings.challengeThreshold}</b><span>Sapaw behavior</span><b>${player.sapawBehavior}</b></div>`;
+				}).join("");
+			}
+			function winRateBars(profiles, records, games) {
+				const width = 700, height = 230, left = 42, right = 14, top = 12, bottom = 38;
+				const plotWidth = width - left - right, plotHeight = height - top - bottom;
+				const fairY = top + plotHeight - (100 / 3) / 100 * plotHeight;
+				const colors = ["#efce68", "#60c28a", "#78aee2"];
+				let markup = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tournament bot win rates with fair share at 33.3 percent">`;
+				for (let tick = 0; tick <= 4; tick += 1) {
+					const value = tick * 25;
+					const y = top + plotHeight - value / 100 * plotHeight;
+					markup += `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#d9ead725"/><text x="${left - 8}" y="${y + 4}" fill="#9fb9ad" font-size="10" text-anchor="end">${value}</text>`;
+				}
+				markup += `<line x1="${left}" y1="${fairY}" x2="${width - right}" y2="${fairY}" stroke="#fff2c1" stroke-width="2" stroke-dasharray="7 5"/><text x="${width - right - 2}" y="${fairY - 5}" fill="#fff2c1" font-size="10" text-anchor="end">Fair share 33.3%</text>`;
+				const band = plotWidth / profiles.length;
+				profiles.forEach((player, index) => {
+					const interval = proportionCI(records[player.strategy].wins, games);
+					const rate = interval.rate * 100;
+					const barWidth = Math.min(72, band * .48);
+					const barHeight = rate / 100 * plotHeight;
+					const x = left + band * index + (band - barWidth) / 2;
+					const y = top + plotHeight - barHeight;
+					const centerX = x + barWidth / 2;
+					const lowY = top + plotHeight - interval.low * plotHeight;
+					const highY = top + plotHeight - interval.high * plotHeight;
+					markup += `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="5" fill="${colors[index]}"/><line x1="${centerX}" y1="${highY}" x2="${centerX}" y2="${lowY}" stroke="#f8f4e8" stroke-width="2"/><line x1="${centerX - 6}" y1="${highY}" x2="${centerX + 6}" y2="${highY}" stroke="#f8f4e8" stroke-width="2"/><line x1="${centerX - 6}" y1="${lowY}" x2="${centerX + 6}" y2="${lowY}" stroke="#f8f4e8" stroke-width="2"/><text x="${centerX}" y="${Math.max(top + 10, highY - 5)}" fill="#f0eee3" font-size="10" text-anchor="middle">${rate.toFixed(1)}%</text><text x="${centerX}" y="${height - 11}" fill="#c1d0c5" font-size="10" text-anchor="middle">${player.strategy}</text>`;
+				});
+				return `${markup}</svg>`;
+			}
+			function createTournamentRun(games, profiles, baseSeed) {
+				return {
+					games, profiles, baseSeed, tournamentRng: mulberry32(baseSeed), nextGame: 1,
+					records: Object.fromEntries(profiles.map((player) => [player.strategy, { wins: 0, outrightWins: 0, sharedWins: 0, winShare: 0, knocks: 0, knockWins: 0, threshold: player.drawThreshold, avatar: player.avatar }])),
+					running: Object.fromEntries(profiles.map((player) => [player.strategy, []])),
+					endings: { "Successful knock": 0, "Caught knock": 0, "Tongits": 0, "Stock out": 0, "Stock out tie": 0, "Void": 0 },
+					totalTurns: 0, sharedAwards: 0, outrightRounds: 0, voidGames: 0,
+				};
+			}
+			function playTournamentGame(run, index) {
+				const shuffledProfiles = shuffle(run.profiles.slice(), run.tournamentRng);
+				const simulated = createGame(index, shuffledProfiles, (index - 1) % 3, RULES, false, run.baseSeed + index);
+				simulated.isSimulation = true;
+				let safety = 0;
+				while (!simulated.over && safety < 400) { botAction(simulated); safety += 1; }
+				if (!simulated.over) finishByStock(simulated);
+				const winningSeats = simulated.winners || (simulated.winner === null ? [] : [simulated.winner]);
+				if (!winningSeats.length) run.voidGames += 1;
+				else if (winningSeats.length === 1) run.outrightRounds += 1;
+				else run.sharedAwards += winningSeats.length - 1;
+				for (const winnerSeat of winningSeats) {
+					const row = run.records[simulated.players[winnerSeat].strategy];
+					row.wins += 1;
+					if (winningSeats.length === 1) row.outrightWins += 1;
+					else row.sharedWins += 1;
+					row.winShare += 1 / winningSeats.length;
+				}
+				run.totalTurns += simulated.turns;
+				run.endings[simulated.ending] = (run.endings[simulated.ending] || 0) + 1;
+				if (simulated.knocker !== undefined) {
+					const knockProfile = simulated.players[simulated.knocker].strategy;
+					run.records[knockProfile].knocks += 1;
+					if (simulated.knockSuccess) run.records[knockProfile].knockWins += 1;
+				}
+				for (const player of run.profiles) run.running[player.strategy].push(run.records[player.strategy].winShare / index * 100);
+			}
+			function advanceTournament(run, count) {
+				const stopAt = Math.min(run.games, run.nextGame + count - 1);
+				while (run.nextGame <= stopAt) {
+					playTournamentGame(run, run.nextGame);
+					run.nextGame += 1;
+				}
+				return run.nextGame - 1;
+			}
+			function tournamentResult(run) {
+				return { games: run.games, records: run.records, running: run.running, endings: run.endings, averageTurns: run.totalTurns / run.games, profiles: run.profiles, sharedAwards: run.sharedAwards, outrightRounds: run.outrightRounds, voidGames: run.voidGames };
+			}
+			function runTournament(games, profiles = getTournamentProfiles(), baseSeed = seedValue) {
+				const run = createTournamentRun(games, profiles, baseSeed);
+				advanceTournament(run, games);
+				return tournamentResult(run);
+			}
+			function runTournamentInChunks(games, profiles, baseSeed, onProgress, onComplete, onError) {
+				const run = createTournamentRun(games, profiles.map((profile) => ({ ...profile })), baseSeed);
+				const runChunk = () => {
+					try {
+						const completed = advanceTournament(run, 25);
+						onProgress(completed, games);
+						if (completed < games) window.setTimeout(runChunk, 0);
+						else onComplete(tournamentResult(run));
+					} catch (error) {
+						onError(error);
+					}
+				};
+				window.setTimeout(runChunk, 0);
+			}
+			function renderTournament(result) {
+				const ranking = result.profiles.slice().sort((a, b) => result.records[b.strategy].wins - result.records[a.strategy].wins);
+				const winBars = winRateBars(ranking, result.records, result.games);
+				const runningSeries = result.profiles.map((player, index) => ({ name: player.strategy, color: ["#efce68", "#60c28a", "#78aee2"][index], values: result.running[player.strategy] }));
+				const endingText = Object.entries(result.endings).filter(([, count]) => count).map(([name, count]) => `${name}: ${count} (${(count / result.games * 100).toFixed(1)}%)`).join(" · ");
+				const rows = ranking.map((player) => {
+					const row = result.records[player.strategy];
+					const rateCI = proportionCI(row.wins, result.games);
+					const outrightCI = proportionCI(row.outrightWins, result.games);
+					const shareRate = row.winShare / result.games * 100;
+					const rate = rateCI.rate * 100;
+					const knockSuccess = row.knocks ? `${(row.knockWins / row.knocks * 100).toFixed(1)}%` : "—";
+					return `<tr><td><span class="bot-label"><span>${player.avatar}</span>${player.strategy}</span></td><td>${row.threshold}</td><td>${player.challengeThreshold}</td><td>${player.aggression}%</td><td>${row.wins}</td><td>${rate.toFixed(1)}%</td><td>${(rateCI.low * 100).toFixed(1)}-${(rateCI.high * 100).toFixed(1)}%</td><td>${row.outrightWins}</td><td>${(outrightCI.rate * 100).toFixed(1)}%</td><td>${shareRate.toFixed(1)}%</td><td><div class="bar-track"><div class="bar-fill" style="width:${rate}%"></div></div></td><td>${row.knocks}</td><td>${knockSuccess}</td></tr>`;
+				}).join("");
+				const intervals = ranking.map((player) => ({ name: player.strategy, ...proportionCI(result.records[player.strategy].wins, result.games) }));
+				const top = intervals[0];
+				const overlapping = intervals.slice(1).filter((interval) => interval.low <= top.high && top.low <= interval.high).map((interval) => interval.name);
+				const intervalText = `95% CI ${(top.low * 100).toFixed(1)}-${(top.high * 100).toFixed(1)}%`;
+				const interpretation = overlapping.length
+					? `${top.name} has the highest estimate at ${(top.rate * 100).toFixed(1)}% (${intervalText}), but its interval overlaps ${overlapping.join(" and ")}; the observed difference may be sampling noise.`
+					: `${top.name} has the highest estimate at ${(top.rate * 100).toFixed(1)}% (${intervalText}); its interval does not overlap the other agents' intervals in this run.`;
+				const voidText = `${result.voidGames} void games (${(result.voidGames / result.games * 100).toFixed(1)}%)`;
+				document.getElementById("tournamentResults").className = "";
+					document.getElementById("tournamentResults").innerHTML = `
+					<div class="tournament-summary"><span>Games completed <strong>${result.games.toLocaleString()}</strong></span><span>Average turns <strong>${result.averageTurns.toFixed(1)}</strong></span><span>Fair-share win rate <strong>33.3%</strong></span><span>Extra shared win awards <strong>${result.sharedAwards}</strong></span></div>
+					<div class="chart-grid">
+						<section class="chart-section"><h2>Win rate by bot</h2><p>Seat assignments are shuffled for every game · dashed line is fair share</p><div class="chart-slot">${winBars}</div><table class="results-table"><thead><tr><th>Bot</th><th>Call ≤</th><th>Challenge ≤</th><th>Aggression</th><th>Award wins</th><th>Award rate</th><th>95% CI</th><th>Outright wins</th><th>Outright rate</th><th>One-award share</th><th>Share</th><th>Calls</th><th>Success</th></tr></thead><tbody>${rows}</tbody></table><p class="method-note">Win rates can add to more than 100% because stock-out ties award a win to each tied player (${result.sharedAwards} extra shared awards). Outright rates count solo wins only; one-award shares divide tied rounds and sum to 100% minus void games.</p></section>
+						<section class="chart-section"><h2>Running win rate</h2><p>Each bot's cumulative wins after each completed game</p><div class="chart-slot">${lineChartSvg(runningSeries, 100, "Running win rate across tournament games")}</div>${legendMarkup(runningSeries)}</section>
+					</div>
+					<p class="method-note">${interpretation} Endings: ${endingText || "No endings recorded"}. ${voidText}. Draw-call success means the caller had strictly lower deadwood than every challenger; tie behavior follows the current rule setting.</p>`;
+			}
+
+			function showToast(message) {
+				const toast = document.createElement("div");
+				toast.className = "toast";
+				toast.textContent = message;
+				dom.toastLayer.appendChild(toast);
+				window.setTimeout(() => toast.remove(), 1750);
+			}
+			function cardMarkup(card, options = {}) {
+				const red = card.suitIndex < 2 ? " red" : "";
+				const large = options.large ? " large" : "";
+				const newest = options.newest ? " newest" : "";
+				const selected = options.selected ? " selected" : "";
+				return `<div class="card${red}${large}${newest}${selected}" data-card-id="${card.id}" aria-label="${card.label} ${card.suit}"><span class="card-rank">${card.label}</span><span class="card-suit">${card.suit}</span></div>`;
+			}
+			function renderMelds(zone, player, ownerSeat) {
+				const exposed = player.exposed.map((meld, meldIndex) => `<div class="meld-group" data-owner-seat="${ownerSeat}" data-meld-index="${meldIndex}" title="Tap after selecting a card to sapaw">${meld.map((card) => cardMarkup(card)).join("")}</div>`).join("");
+				const showOpponentCards = ownerSeat !== 0 && (!playMode || game.over);
+				const reveal = player.hand.length && (game.over || showOpponentCards)
+					? `<div class="meld-group revealed-hand${showOpponentCards && !game.over ? " opponent-hand" : ""}" aria-label="${player.name}'s ${showOpponentCards && !game.over ? "cards" : "remaining cards"}">${player.hand.map((card) => cardMarkup(card)).join("")}</div>`
+					: "";
+				zone.innerHTML = exposed + reveal;
+			}
+			function estimateLiveOdds(targetGame, samples = 72) {
+				if (targetGame.over) return targetGame.players.map((player, seat) => targetGame.winners?.includes(seat) ? 100 / targetGame.winners.length : 0);
+				const known = new Set(targetGame.players[0].hand.map((card) => card.id));
+				for (const card of targetGame.discard) known.add(card.id);
+				for (const player of targetGame.players) for (const meld of player.exposed) for (const card of meld) known.add(card.id);
+				const unseen = makeDeck().filter((card) => !known.has(card.id));
+				let seed = targetGame.seed >>> 0;
+				for (const card of [...targetGame.discard, ...targetGame.players.flatMap((player) => player.exposed.flat())]) seed = Math.imul(seed ^ card.id, 16777619) >>> 0;
+				for (const card of targetGame.players[0].hand) seed = Math.imul(seed ^ card.id, 16777619) >>> 0;
+				const random = mulberry32(seed);
+				const wins = [0, 0, 0];
+				for (let sample = 0; sample < samples; sample += 1) {
+					const unknown = shuffle(unseen.slice(), random);
+					let cursor = 0;
+					const scores = [currentDeadwood(targetGame.players[0])];
+					for (let seat = 1; seat < 3; seat += 1) {
+						const guessed = unknown.slice(cursor, cursor + targetGame.players[seat].hand.length);
+						cursor += targetGame.players[seat].hand.length;
+						scores[seat] = deadwood(guessed);
+					}
+					const eligible = [0, 1, 2].filter((seat) => !targetGame.players[seat].burned);
+					const low = Math.min(...eligible.map((seat) => scores[seat]));
+					const tied = eligible.filter((seat) => scores[seat] === low);
+					for (const seat of tied) wins[seat] += 1 / tied.length;
+				}
+				return wins.map((winsForSeat) => winsForSeat / samples * 100);
+			}
+			function renderPlate(element, player, active, seat, odds) {
+				element.classList.toggle("active", active && !game.over);
+				element.style.setProperty("--seat-color", player.seatColor || "#72b9d0");
+				const status = game.over && game.winners?.includes(seat) ? game.winners.length > 1 ? "Shared winner" : "Winner" : `${player.hand.length} cards`;
+				const tag = `${game.dealerSeat === seat ? '<span class="plate-state">Dealer</span>' : ""}${player.opened ? '<span class="plate-state">Opened</span>' : ""}${game.over && player.burned ? '<span class="plate-state burned">Burned</span>' : ""}${player.caughtThisRound ? '<span class="plate-state caught">Caught</span>' : ""}`;
+				const personality = player.strategy === "Human" ? "Human" : player.strategy;
+				const personalityText = player.strategy === "Human" ? "You control this seat in Play mode." : player.personality;
+				const personalityLine = `<div class="plate-personality">${personality}<details class="personality-tip"><summary aria-label="${personality} personality rules">i</summary><p>${personalityText}</p></details></div>`;
+				const stats = `<div class="bot-live-stats"><span>DW ${currentDeadwood(player)}</span><span>Melds ${player.exposed.length}</span><span>Sapaw ${player.stats.sapaws}</span><span>Draw ${player.stats.drawCalls}</span></div>`;
+				const reason = player.lastDecision ? `<div class="why-row"><span class="plate-reason">${player.lastDecision.label}</span><button class="why-link" type="button" data-why-seat="${seat}">${expandedWhy.has(seat) ? "Hide Why" : "Why?"}</button></div>${expandedWhy.has(seat) ? `<p class="why-detail">${player.lastDecision.why}</p>` : ""}` : "";
+				const fan = seat === 0 || game.over ? "" : `<span class="mini-fan" aria-hidden="true"><i></i><i></i><i></i></span>`;
+				const score = seat === 0 ? `<div class="score-badge"><strong>${currentDeadwood(player)}</strong>score</div>` : "";
+				const oddsBadge = `<span class="odds-badge" title="Estimated chance to have the lowest deadwood">${Math.round(odds)}%</span>`;
+				element.innerHTML = `${oddsBadge}<div class="avatar" aria-hidden="true">${player.avatar}</div><div class="plate-copy"><div class="plate-name">${player.name}</div>${personalityLine}<div class="plate-count">${status}</div>${tag}${stats}${reason}</div>${fan}${score}`;
+			}
+			function renderRoundSummary() {
+				if (modalGame === game || !game.over) return;
+				modalGame = game;
+				const winners = game.winners || (game.winner === null ? [] : [game.winner]);
+				document.getElementById("roundResultTitle").textContent = !winners.length ? "Round void" : winners.length > 1 ? `${winners.map((seat) => game.players[seat].name).join(" and ")} share the win` : `${game.players[winners[0]].name} wins`;
+				const stats = game.players.map((player, seat) => `<div class="round-stat-line ${winners.includes(seat) ? "winner" : ""}"><span>${player.avatar} ${player.name}${player.burned ? ' <b class="burned">Burned</b>' : ""}</span><span>${currentDeadwood(player)} deadwood</span><span>${player.stats.roundWins} wins</span><span>${player.opened ? "Opened" : "Never opened"}</span></div>`).join("");
+				const recaps = game.players.map((player, seat) => {
+					const did = player.actionHistory.slice(-6).map((decision) => decision.label).join(" → ") || "No recorded actions.";
+					let outcome;
+					if (winners.includes(seat) && game.ending === "Stock out tie") outcome = `Shared the stock-out win at ${currentDeadwood(player)} deadwood.`;
+					else if (winners.includes(seat) && game.ending === "Stock out") outcome = `Won stock-out with the lowest eligible deadwood: ${currentDeadwood(player)}.`;
+					else if (winners.includes(seat) && game.ending === "Tongits") outcome = "Won by emptying the hand with Tongits.";
+					else if (winners.includes(seat) && game.ending === "Draw fold") outcome = "Won the Draw call because every opponent folded.";
+					else if (winners.includes(seat) && game.ending === "Draw challenge") outcome = seat === game.knocker ? "Won the challenged Draw with the lowest deadwood." : "Won as the lowest-deadwood challenger.";
+					else if (player.burned) outcome = "Lost eligibility: never opened a meld, so the hand was burned.";
+					else if (player.caughtThisRound) outcome = "Lost the Draw call: an opened challenger finished with lower deadwood.";
+					else if (game.ending === "Stock out" || game.ending === "Stock out tie") outcome = `Finished at ${currentDeadwood(player)} deadwood; the eligible stock-out winner had ${Math.min(...game.players.filter((entry) => entry.opened).map(currentDeadwood))}.`;
+					else outcome = `Finished at ${currentDeadwood(player)} deadwood without the winning result.`;
+					return `<div class="recap-line" style="--seat-color:${player.seatColor || "#72b9d0"}"><strong>${player.avatar} ${player.name} · ${player.strategy}</strong><br>${did}. ${outcome}</div>`;
+				}).join("");
+				const totals = game.players.map((player) => `<div class="method-note">${player.name}: Tongits ${player.stats.tongits} · Draw wins (fold) ${player.stats.drawWinsFold} · Draw wins (challenge) ${player.stats.drawWinsChallenge} · Draw calls ${player.stats.drawCalls} · Sapaws ${player.stats.sapaws} · Caught calls ${player.stats.caughtDrawCalls} · Burned ${player.stats.burned}</div>`).join("");
+				document.getElementById("roundResultBody").innerHTML = `${stats}<p class="method-note">${game.caption}</p><h3 class="recap-heading">Bot recaps</h3>${recaps}${totals}`;
+				dom.roundModal.hidden = false;
+			}
+			function render() {
+				dom.round.textContent = `Round: ${game.round}`;
+				dom.roundWins.innerHTML = game.players.map((player) => `<span title="${player.name}: ${careerStats[player.strategy]?.roundWins || 0} round wins">👑 ${careerStats[player.strategy]?.roundWins || 0}</span>`).join("");
+				dom.stock.textContent = String(game.deck.length);
+				const top = game.discard[game.discard.length - 1];
+				dom.discard.innerHTML = top ? cardMarkup(top) : "";
+				dom.hand.innerHTML = game.players[0].hand.map((card, index) => {
+					const offset = index - (game.players[0].hand.length - 1) / 2;
+					const tilt = offset * 1.25;
+					const lift = Math.abs(offset) * 2.1 - (card.id === game.players[0].newest ? 16 : 0);
+					return cardMarkup(card, { large: true, newest: card.id === game.players[0].newest, selected: selectedCards.has(card.id) }).replace('class="card', `style="--tilt:${tilt}deg;--lift:${lift}px;--deal-index:${index}" class="card`);
+				}).join("");
+				const odds = estimateLiveOdds(game);
+				game.players.forEach((player, seat) => {
+					renderPlate(dom.plates[seat], player, game.current === seat, seat, odds[seat]);
+					renderMelds(dom.zones[seat], player, seat);
+				});
+				const humanTurn = playMode && game.current === 0 && !game.over;
+				const humanShowdown = playMode && game.phase === "showdown" && game.current === 0 && !game.over;
+				dom.stockButton.disabled = !humanTurn || game.phase !== "start";
+				document.getElementById("discardButton").disabled = !humanTurn || game.phase !== "start";
+				document.getElementById("drawAction").disabled = !humanTurn || game.phase !== "start";
+				document.getElementById("dropAction").disabled = !humanTurn || game.phase !== "play" || selectedCards.size === 0;
+				document.getElementById("dumpAction").disabled = !humanTurn || game.phase !== "play" || selectedCards.size !== 1;
+				document.getElementById("autoMeldAction").disabled = !humanTurn || game.phase !== "play" || !bestMelds(game.players[0].hand).length;
+				document.getElementById("sortAction").disabled = !humanTurn || game.phase !== "play";
+				dom.callButton.hidden = !humanTurn || game.phase !== "start" || !game.players[0].opened || isCallBlocked(game, game.players[0]);
+				dom.showdown.hidden = !humanShowdown;
+				document.getElementById("challengeAction").hidden = !humanShowdown || !game.players[0].opened || game.players[0].burned;
+				document.getElementById("modeButton").textContent = playMode ? "Watch mode" : "Play mode";
+				if (currentView === "watch") dom.caption.textContent = game.caption;
+				const winners = game.winners || (game.winner === null ? [] : [game.winner]);
+				dom.banner.textContent = game.over ? !winners.length ? "ROUND VOID · ALL PLAYERS BURNED" : `${winners.map((seat) => game.players[seat].name.toUpperCase()).join(" + ")} ${winners.length > 1 ? "SHARE THE WIN" : "WINS"} · ${game.result.toUpperCase()}` : "";
+				dom.banner.classList.toggle("show", game.over);
+				dom.play.textContent = playing ? "Ⅱ Pause" : "▶ Play";
+				if (game.over) renderRoundSummary();
+			}
+			function startRound(options = {}) {
+				if (options.reset) roundNumber = 1;
+				else if (options.sameRound) roundNumber = Math.max(1, roundNumber);
+				else roundNumber = roundNumber ? roundNumber + 1 : 1;
+				seedValue = Math.max(1, Number(document.getElementById("seedInput").value) || seedValue || 1);
+				if (!options.reset && !options.sameRound && game) {
+					seedValue += 1;
+					document.getElementById("seedInput").value = String(seedValue);
+				}
+				const profiles = PLAYERS.map((player) => ({ ...player }));
+				if (playMode) profiles[0] = { ...profiles[0], strategy: "Human" };
+				const dealerSeat = (roundNumber - 1) % 3;
+				game = createGame(roundNumber, profiles, dealerSeat, RULES, playMode, seedValue);
+				game.isSimulation = false;
+				game.caption = `Dealer ${game.players[dealerSeat].name} opens with ${cardText(game.discard[0])}.`;
+				selectedCards.clear();
+				selectedMeld = null;
+				humanDecisionShown = false;
+				modalGame = null;
+				dom.roundModal.hidden = true;
+				playing = true;
+				lastStep = performance.now();
+				nextThinkAt = lastStep + (600 + game.rng() * 600) / speed;
+				dom.stage.classList.add("dealing");
+				render();
+				window.setTimeout(() => dom.stage.classList.remove("dealing"), 850);
+			}
+			function resizeStage() {
+				const widthScale = dom.viewport.clientWidth / 1280;
+				const heightScale = dom.viewport.clientHeight / 720;
+				const scale = Math.min(widthScale, heightScale, 1.15);
+				dom.stage.style.setProperty("--stage-scale", String(Math.max(.2, scale)));
+			}
+			function setView(view) {
+				currentView = view;
+				dom.stage.style.display = view === "watch" ? "block" : "none";
+				dom.analysis.classList.toggle("active", view !== "watch");
+				dom.montePanel.classList.toggle("active", view === "monte");
+				dom.tournamentPanel.classList.toggle("active", view === "tournament");
+				dom.watchControls.hidden = view !== "watch";
+				dom.analysisTitle.textContent = view === "tournament" ? "Agent-based tournament" : "Monte Carlo lab";
+				dom.analysisDescription.textContent = view === "tournament"
+					? "Three bot profiles play complete games with their seat positions shuffled each round."
+					: "Measure how a random deal improves with no opponents in the hand.";
+				document.querySelectorAll("[data-view]").forEach((button) => {
+					const active = button.dataset.view === view;
+					button.classList.toggle("active", active);
+					button.setAttribute("aria-selected", String(active));
+				});
+				dom.caption.textContent = view === "watch" ? game.caption : `${view === "tournament" ? "Tournament" : "Monte Carlo"} view · watch round ${game.round} continues in the background.`;
+			}
+			function humanAction(action) {
+				if (!playMode || game.current !== 0 || !game.players[0].isHuman) return { ok: false, reason: "Switch to Play mode to take actions." };
+				const result = applyAction(game, 0, action);
+				if (!result.ok) showToast(result.reason);
+				else {
+					if (!game.players[0].lastDecision) recordDecision(game, game.players[0], game.caption, "Human action accepted by the rules validator.");
+					if (/sapaws|Tongits|challenge|fold|Draw at|wins/i.test(game.caption)) showToast(game.caption);
+					selectedCards.clear(); selectedMeld = null; humanDecisionShown = false;
+					nextThinkAt = performance.now() + (600 + game.rng() * 600) / speed;
+				}
+				render();
+				return result;
+			}
+			function partitionSelectedMelds() {
+				const cards = game.players[0].hand.filter((card) => selectedCards.has(card.id));
+				if (!cards.length) return null;
+				const melds = findMelds(cards).filter((meld) => meld.cards.length >= 3 && meld.cards.length <= 4);
+				const masks = melds.map((meld) => cards.reduce((mask, card, index) => meld.ids.has(card.id) ? mask | (1 << index) : mask, 0));
+				const full = (1 << cards.length) - 1;
+				function solve(mask) {
+					if (!mask) return [];
+					let first = 0;
+					while (!(mask & (1 << first))) first += 1;
+					for (let meldIndex = 0; meldIndex < melds.length; meldIndex += 1) {
+						const meldMask = masks[meldIndex];
+						if ((meldMask & (1 << first)) && (meldMask & mask) === meldMask) {
+							const rest = solve(mask ^ meldMask);
+						if (rest) return [melds[meldIndex].cards.map((card) => card.id), ...rest];
+						}
+					}
+					return null;
+				}
+				return solve(full);
+			}
+
+			document.getElementById("playButton").addEventListener("click", () => {
+				if (game.over) return;
+				playing = !playing;
+				lastStep = performance.now();
+				render();
+			});
+			document.getElementById("modeButton").addEventListener("click", () => {
+				playMode = !playMode;
+				startRound({ sameRound: true });
+			});
+			document.getElementById("newRoundButton").addEventListener("click", () => startRound());
+			document.getElementById("nextRoundButton").addEventListener("click", () => startRound());
+			document.getElementById("stepButton").addEventListener("click", () => {
+				if (game.over) return;
+				if (game.players[game.current].isHuman) { showToast("Your turn: use the table actions."); return; }
+				playTurn();
+				lastStep = performance.now();
+			});
+			document.getElementById("skipButton").addEventListener("click", () => {
+				const humanState = game.players.map((player) => player.isHuman);
+				game.players.forEach((player) => { player.isHuman = false; });
+				let safety = 0;
+				while (!game.over && safety < 400) { botAction(game); safety += 1; }
+				if (!game.over) finishByStock(game);
+				game.players.forEach((player, seat) => { player.isHuman = humanState[seat]; });
+				render();
+			});
+			document.getElementById("speedSlider").addEventListener("input", (event) => { speed = Number(event.target.value); });
+			document.getElementById("seedInput").addEventListener("change", () => startRound({ reset: true }));
+			document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+			document.getElementById("settingsButton").addEventListener("click", () => {
+				document.getElementById("sapawDuration").value = RULES.sapawBlockDuration;
+				document.getElementById("tieBreakSelect").value = RULES.tieBreak;
+				document.getElementById("rulesModal").hidden = false;
+			});
+			document.getElementById("rulesButton").addEventListener("click", () => { document.getElementById("rulesModal").hidden = false; });
+			document.getElementById("sapawDuration").addEventListener("change", (event) => { RULES.sapawBlockDuration = event.target.value; game.config.sapawBlockDuration = event.target.value; });
+			document.getElementById("tieBreakSelect").addEventListener("change", (event) => { RULES.tieBreak = event.target.value; game.config.tieBreak = event.target.value; });
+			document.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", () => { button.closest(".modal").hidden = true; }));
+			document.querySelectorAll(".modal").forEach((modal) => modal.addEventListener("click", (event) => { if (event.target === modal && modal.id !== "roundModal") modal.hidden = true; }));
+			document.getElementById("discardPileButton").addEventListener("click", () => {
+				document.getElementById("discardList").innerHTML = game.discard.slice().reverse().map((card) => cardMarkup(card)).join("") || "No discards yet.";
+				dom.discardModal.hidden = false;
+			});
+			document.getElementById("stockButton").addEventListener("click", () => humanAction({ type: "draw", from: "stock" }));
+			document.getElementById("drawAction").addEventListener("click", () => humanAction({ type: "draw", from: "stock" }));
+			dom.discard.addEventListener("click", () => humanAction({ type: "draw", from: "discard" }));
+			document.getElementById("callDrawAction").addEventListener("click", () => humanAction({ type: "call" }));
+			document.getElementById("challengeAction").addEventListener("click", () => humanAction({ type: "challenge" }));
+			document.getElementById("foldAction").addEventListener("click", () => humanAction({ type: "fold" }));
+			document.getElementById("dropAction").addEventListener("click", () => {
+				const melds = partitionSelectedMelds();
+				if (!melds) { showToast("Select only complete melds to Drop."); return; }
+				humanAction({ type: "drop", melds });
+			});
+			document.getElementById("autoMeldAction").addEventListener("click", () => {
+				const melds = bestMelds(game.players[0].hand).map((meld) => meld.map((card) => card.id));
+				if (!melds.length) { showToast("No melds to expose."); return; }
+				humanAction({ type: "drop", melds });
+			});
+			document.getElementById("dumpAction").addEventListener("click", () => {
+				if (selectedCards.size !== 1) { showToast("Select exactly one card to Dump."); return; }
+				humanAction({ type: "dump", cardId: [...selectedCards][0] });
+			});
+			document.getElementById("sortAction").addEventListener("click", () => { sortHand(game.players[0]); render(); });
+			document.addEventListener("click", (event) => {
+				const whyButton = event.target.closest("[data-why-seat]");
+				if (whyButton) {
+					const seat = Number(whyButton.dataset.whySeat);
+					if (expandedWhy.has(seat)) expandedWhy.delete(seat); else expandedWhy.add(seat);
+					render();
+					return;
+				}
+				const handCard = event.target.closest("#bottomHand [data-card-id]");
+				if (handCard) {
+					if (!playMode || game.current !== 0 || game.phase !== "play") return;
+					const id = Number(handCard.dataset.cardId);
+					if (selectedCards.has(id)) selectedCards.delete(id); else selectedCards.add(id);
+					render();
+					return;
+				}
+				const meld = event.target.closest(".meld-group[data-owner-seat]");
+				if (meld && playMode && game.current === 0 && game.phase === "play") {
+					if (selectedCards.size !== 1) { showToast("Select one card, then tap a meld to sapaw."); return; }
+					humanAction({ type: "sapaw", cardId: [...selectedCards][0], targetSeat: Number(meld.dataset.ownerSeat), meldIndex: Number(meld.dataset.meldIndex) });
+				}
+			});
+			document.getElementById("runMonte").addEventListener("click", (event) => {
+				const button = event.currentTarget;
+				const trials = Number(document.getElementById("mcTrials").value);
+				const status = document.getElementById("mcStatus");
+				button.disabled = true;
+				status.textContent = `Running ${trials.toLocaleString()} deals...`;
+				window.setTimeout(() => {
+					try {
+						renderMonteCarlo(runMonteCarlo(trials));
+						status.textContent = `${trials.toLocaleString()} trials complete`;
+					} catch (error) {
+						status.textContent = `Simulation failed: ${error.message}`;
+					} finally {
+						button.disabled = false;
+					}
+				}, 30);
+			});
+			// Tournament button: runs in chunks of 25 games so the page never freezes, with live progress.
+			document.getElementById("runTournament").addEventListener("click", (event) => {
+				const button = event.currentTarget;
+				const games = Number(document.getElementById("tournamentGames").value);
+				const status = document.getElementById("tournamentStatus");
+				button.disabled = true;
+				status.textContent = `Playing ${games.toLocaleString()} games...`;
+				runTournamentInChunks(games, getTournamentProfiles(), seedValue,
+					(done, total) => { status.textContent = `${done.toLocaleString()} / ${total.toLocaleString()} games`; },
+					(result) => { renderTournament(result); status.textContent = `${games.toLocaleString()} games complete`; button.disabled = false; },
+					(error) => { status.textContent = `Tournament failed: ${error.message}`; button.disabled = false; });
+			});
+
+			// ---- Sensitivity sweep: change ONE setting of ONE bot, re-run the tournament at each value ----
+			const SWEEP_GRID = { drawThreshold: [12, 20, 28, 36, 44], challengeThreshold: [10, 25, 40, 55, 70], aggression: [0, 25, 50, 75, 100] };
+			const SWEEP_GAMES = 300; // games per point; same seed at every point so the comparison is fair
+			document.getElementById("sweepBot").innerHTML = PLAYERS.map((player) => `<option value="${player.strategy}">${player.strategy}</option>`).join("");
+			function sweepPoint(profiles, seed, onProgress) {
+				return new Promise((resolve, reject) => runTournamentInChunks(SWEEP_GAMES, profiles, seed, onProgress, resolve, reject));
+			}
+			function sweepChartSvg(xs, series) {
+				const width = 700, height = 250, left = 48, right = 14, top = 12, bottom = 34;
+				const plotWidth = width - left - right, plotHeight = height - top - bottom;
+				const maximum = Math.min(100, Math.max(40, Math.ceil(Math.max(...series.flatMap((line) => line.values)) / 10) * 10));
+				const valueY = (value) => top + plotHeight - (value / maximum) * plotHeight;
+				const valueX = (index) => left + plotWidth * index / Math.max(1, xs.length - 1);
+				let markup = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Win share as one agent setting changes">`;
+				for (let tick = 0; tick <= 4; tick += 1) {
+					const value = maximum * tick / 4;
+					markup += `<line x1="${left}" y1="${valueY(value)}" x2="${width - right}" y2="${valueY(value)}" stroke="#d9ead725"/><text x="${left - 8}" y="${valueY(value) + 4}" fill="#9fb9ad" font-size="10" text-anchor="end">${Math.round(value)}</text>`;
+				}
+				markup += `<line x1="${left}" y1="${valueY(100 / 3)}" x2="${width - right}" y2="${valueY(100 / 3)}" stroke="#f5d36d" stroke-dasharray="5 5" opacity=".6"/>`;
+				xs.forEach((x, index) => { markup += `<text x="${valueX(index)}" y="${height - 9}" fill="#9fb9ad" font-size="10" text-anchor="middle">${x}</text>`; });
+				for (const line of series) {
+					markup += `<path d="${line.values.map((value, index) => `${index ? "L" : "M"}${valueX(index)},${valueY(value)}`).join(" ")}" fill="none" stroke="${line.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+					markup += line.values.map((value, index) => `<circle cx="${valueX(index)}" cy="${valueY(value)}" r="3.5" fill="${line.color}"/>`).join("");
+				}
+				return `${markup}</svg>`;
+			}
+			async function runSensitivitySweep() {
+				const bot = document.getElementById("sweepBot").value;
+				const setting = document.getElementById("sweepSetting").value;
+				const label = document.getElementById("sweepSetting").selectedOptions[0].textContent;
+				const status = document.getElementById("sweepStatus");
+				const xs = SWEEP_GRID[setting], base = getTournamentProfiles(), seed = seedValue, names = PLAYERS.map((player) => player.strategy);
+				const rows = [];
+				for (let i = 0; i < xs.length; i += 1) {
+					// Copy the profiles instead of editing agentSettings, so nothing needs restoring afterwards.
+					const profiles = base.map((player) => (player.strategy === bot ? { ...player, [setting]: xs[i] } : { ...player }));
+					const result = await sweepPoint(profiles, seed, (done, total) => { status.textContent = `Point ${i + 1}/${xs.length} (${label} = ${xs[i]}) · ${done}/${total} games`; });
+					rows.push({ x: xs[i], rates: Object.fromEntries(names.map((name) => [name, result.records[name].winShare / result.games * 100])) });
+				}
+				const colors = ["#efce68", "#60c28a", "#78aee2"];
+				const series = names.map((name, index) => ({ name, color: colors[index], values: rows.map((row) => row.rates[name]) }));
+				const leaders = rows.map((row) => names.reduce((a, b) => (row.rates[b] > row.rates[a] ? b : a)));
+				const margin = 1.96 * Math.sqrt((1 / 3) * (2 / 3) / SWEEP_GAMES) * 100;
+				const changes = rows.map((row, i) => (i && leaders[i] !== leaders[i - 1] ? `${leaders[i - 1]} to ${leaders[i]} at ${row.x}` : null)).filter(Boolean);
+				const closeCalls = rows.filter((row) => { const sorted = Object.values(row.rates).sort((a, b) => b - a); return sorted[0] - sorted[1] < margin; }).map((row) => row.x);
+				const own = series.find((line) => line.name === bot).values;
+				const analysis = `${bot}'s win share ranges from ${Math.min(...own).toFixed(1)}% to ${Math.max(...own).toFixed(1)}% as ${label.toLowerCase()} moves from ${xs[0]} to ${xs[xs.length - 1]}. `
+					+ (changes.length ? `The leader changes (${changes.join("; ")}), so the ranking depends on this setting. ` : `${leaders[0]} leads at every tested value, so the ranking is robust to this setting. `)
+					+ (closeCalls.length ? `At ${closeCalls.join(", ")} the top two are within about ±${margin.toFixed(1)} points and may be noise. ` : "")
+					+ `Each point is ${SWEEP_GAMES} games with the same seed; other settings stay at their current values (${bot}'s current ${label.toLowerCase()}: ${agentSettings[bot][setting]}).`;
+				const rowsHtml = rows.map((row, i) => `<tr><td>${row.x}</td>${names.map((name) => `<td>${row.rates[name].toFixed(1)}%</td>`).join("")}<td>${leaders[i]}</td></tr>`).join("");
+				const box = document.getElementById("sweepResults");
+				box.className = "";
+				box.innerHTML = `<div class="chart-slot">${sweepChartSvg(xs, series)}</div>${legendMarkup(series)}<table class="results-table"><thead><tr><th>${bot} · ${label}</th>${names.map((name) => `<th>${name}</th>`).join("")}<th>Leader</th></tr></thead><tbody>${rowsHtml}</tbody></table><p class="method-note">${analysis}</p>`;
+				status.textContent = "Sweep complete";
+			}
+			document.getElementById("runSweep").addEventListener("click", (event) => {
+				const button = event.currentTarget;
+				button.disabled = true;
+				document.getElementById("sweepStatus").textContent = "Starting sweep...";
+				runSensitivitySweep().catch((error) => { document.getElementById("sweepStatus").textContent = `Sweep failed: ${error.message}`; }).finally(() => { button.disabled = false; });
+			});
+
+			// ---- Test hook: exposes EXISTING functions only (no behavior change) for tests/rules.test.js ----
+			window.TongitsTest = { points, isSet, isRun, isValidMeld, validSapaw, findMelds, bestMelds, deadwood, makeDeck, mulberry32, createGame, applyAction, botAction, finishByStock, isCallBlocked, runTournament, RULES, PLAYERS };
+			window.addEventListener("resize", resizeStage);
+			window.setInterval(() => {
+				const now = performance.now();
+				if (!playing || game.over) return;
+				if (game.players[game.current].isHuman) return;
+				if (now >= nextThinkAt) {
+					lastStep = now;
+					playTurn();
+					nextThinkAt = now + (600 + game.rng() * 600) / speed;
+				}
+			}, 80);
+
+			renderBotSettings();
+			renderWatchBotSettings();
+			startRound({ reset: true });
+			resizeStage();
+		})();
+	</script>
+</body>
+</html>
